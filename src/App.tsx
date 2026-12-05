@@ -1,13 +1,17 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { idiomaInicial, textos } from './i18n'
+import { capturarCodigo, olvidarCodigo, type Invitacion } from './lib/invitacion'
 import { supabase } from './lib/supabase'
 import type { Espacio, Miembro, Perfil } from './lib/tipos'
+import { Acceso, type Modo } from './pantallas/Acceso'
+import { Bienvenida } from './pantallas/Bienvenida'
 import { Emparejar } from './pantallas/Emparejar'
-import { Entrar } from './pantallas/Entrar'
 import { Inicio } from './pantallas/Inicio'
+import { NuevaClave } from './pantallas/NuevaClave'
 
 type Datos = { perfil: Perfil; espacio: Espacio | null; miembros: Miembro[] }
+type FilaInvitacion = { valida: boolean; invita: string | null; invitado: string | null }
 
 async function cargarDatos(usuarioId: string): Promise<Datos> {
   const { data: perfil, error } = await supabase
@@ -17,16 +21,18 @@ async function cargarDatos(usuarioId: string): Promise<Datos> {
     .single<Perfil>()
   if (error || !perfil) throw error ?? new Error('perfil')
 
-  // La zona horaria se toma del dispositivo la primera vez.
+  // La zona horaria y el idioma se toman del dispositivo la primera vez.
   const zona = Intl.DateTimeFormat().resolvedOptions().timeZone
   if (perfil.zona_horaria === 'UTC' && zona && zona !== 'UTC') {
-    await supabase.from('perfiles').update({ zona_horaria: zona, idioma: idiomaInicial() }).eq('id', usuarioId)
+    const idioma = idiomaInicial()
+    await supabase.from('perfiles').update({ zona_horaria: zona, idioma }).eq('id', usuarioId)
     perfil.zona_horaria = zona
+    perfil.idioma = idioma
   }
 
   const { data: espacio } = await supabase
     .from('espacios')
-    .select('id, nombre, codigo_invitacion, codigo_vence_en, semilla')
+    .select('id, nombre, codigo_invitacion, codigo_vence_en, nombre_invitado, semilla')
     .limit(1)
     .maybeSingle<Espacio>()
 
@@ -41,8 +47,17 @@ async function cargarDatos(usuarioId: string): Promise<Datos> {
   return { perfil, espacio, miembros: miembros ?? [] }
 }
 
+async function consultarInvitacion(codigo: string): Promise<Invitacion> {
+  const { data } = await supabase.rpc('ver_invitacion', { p_codigo: codigo }).maybeSingle<FilaInvitacion>()
+  return { codigo, valida: data?.valida ?? false, invita: data?.invita ?? null, invitado: data?.invitado ?? null }
+}
+
 export default function App() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined)
+  const [recuperando, setRecuperando] = useState(false)
+  const [vista, setVista] = useState<'bienvenida' | Modo>('bienvenida')
+  const [codigo] = useState(capturarCodigo)
+  const [invitacion, setInvitacion] = useState<Invitacion | null>(null)
   const [cargados, setDatos] = useState<Datos | null>(null)
   const [fallo, setFallo] = useState(false)
   const usuarioId = sesion?.user.id
@@ -52,9 +67,16 @@ export default function App() {
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSesion(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => setSesion(nueva))
+    const { data } = supabase.auth.onAuthStateChange((evento, nueva) => {
+      if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+      setSesion(nueva)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (codigo) void consultarInvitacion(codigo).then(setInvitacion)
+  }, [codigo])
 
   const recargar = useCallback(() => {
     if (!usuarioId) return
@@ -62,6 +84,8 @@ export default function App() {
       (nuevos) => {
         setDatos(nuevos)
         setFallo(false)
+        // Quien ya tiene un cielo no necesita la invitación guardada.
+        if (nuevos.espacio) olvidarCodigo()
       },
       () => setFallo(true),
     )
@@ -69,7 +93,7 @@ export default function App() {
 
   useEffect(() => {
     recargar()
-  }, [usuarioId, recargar])
+  }, [recargar])
 
   // Mientras falta la pareja, se revisa cada pocos segundos si ya se unió.
   const esperando = datos?.espacio != null && datos.miembros.length < 2
@@ -79,17 +103,25 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [esperando, recargar])
 
-  if (sesion === undefined) return <main className="pantalla pantalla--centro"><p className="suave">{t.cargando}</p></main>
-  if (!sesion) return <Entrar t={t} />
+  const cargando = <main className="pantalla pantalla--centro"><p className="suave">{t.cargando}</p></main>
+
+  if (sesion === undefined) return cargando
+  if (recuperando && sesion) return <NuevaClave t={t} alTerminar={() => setRecuperando(false)} />
+  if (!sesion) {
+    if (vista === 'bienvenida') {
+      return <Bienvenida t={t} invitacion={invitacion} alCrear={() => setVista('crear')} alEntrar={() => setVista('entrar')} />
+    }
+    return <Acceso t={t} modo={vista} cambiarModo={setVista} volver={() => setVista('bienvenida')} />
+  }
   if (fallo) {
     return (
       <main className="pantalla pantalla--centro">
         <p className="error" role="alert">{t.errorGenerico}</p>
-        <button type="button" className="secundario" onClick={recargar}>↻</button>
+        <button type="button" className="secundario" onClick={recargar}>{t.volver}</button>
       </main>
     )
   }
-  if (!datos) return <main className="pantalla pantalla--centro"><p className="suave">{t.cargando}</p></main>
-  if (!datos.espacio) return <Emparejar t={t} perfil={datos.perfil} alTerminar={recargar} />
-  return <Inicio t={t} espacio={datos.espacio} miembros={datos.miembros} yo={sesion.user.id} />
+  if (!datos) return cargando
+  if (!datos.espacio) return <Emparejar t={t} perfil={datos.perfil} invitacion={invitacion} alTerminar={recargar} />
+  return <Inicio t={t} espacio={datos.espacio} miembros={datos.miembros} yo={sesion.user.id} alCambiar={recargar} />
 }

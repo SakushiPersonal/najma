@@ -8,8 +8,8 @@ por las tiendas de aplicaciones.
 
 ## Estado
 
-Semana 1 del MVP: base de datos, reglas de acceso, entrar con enlace mágico y emparejar con código.
-Todavía no hay citas ni juegos.
+Semana 1 del MVP: base de datos, reglas de acceso, cuentas con correo y contraseña, e invitación
+de la pareja por enlace o código. Todavía no hay citas ni juegos.
 
 ## Stack
 
@@ -29,8 +29,21 @@ Los dos valores de `.env.local` son públicos por diseño. La protección de los
 reglas de la base, no en esconder la clave.
 
 En Supabase, en Authentication → URL Configuration, agrega la dirección local
-(`http://localhost:5173`) y la de producción a las URL de redirección. Sin eso el enlace mágico
-no vuelve a la app.
+(`http://localhost:5173`) y la de producción a las URL de redirección. Sin eso los enlaces de
+confirmación de cuenta y de recuperación de contraseña no vuelven a la app.
+
+### Acceso con Google (opcional)
+
+1. Crea credenciales OAuth en Google Cloud y actívalas en Supabase, en Authentication → Providers → Google.
+2. Pon `VITE_GOOGLE=1` en `.env.local`. Sin eso el botón no se muestra.
+
+## Flujo de acceso
+
+1. La pantalla de bienvenida presenta la app y ofrece crear cuenta o entrar.
+2. Quien no tiene pareja conectada empieza un cielo: indica el nombre de su pareja y recibe un
+   enlace de invitación (`/?invitacion=CÓDIGO`) y el código.
+3. Quien abre el enlace ve quién lo invitó. Si no tiene sesión, crea su cuenta o entra; el código
+   se conserva y al volver solo confirma que quiere unirse.
 
 ## Estructura
 
@@ -38,19 +51,21 @@ no vuelve a la app.
 src/
   lib/         cliente de Supabase y tipos
   i18n/        textos en español e inglés
-  pantallas/   Entrar, Emparejar, Inicio
+  pantallas/   Bienvenida, Acceso, NuevaClave, Emparejar, Inicio
 supabase/
   migrations/  esquema de la base, en orden
 ```
 
 ## Base de datos
 
-`supabase/migrations/0001_base.sql` crea las tablas, las reglas de acceso y las dos funciones de
-emparejamiento:
+`supabase/migrations/` contiene el esquema en orden. Las funciones de emparejamiento son:
 
-- `crear_espacio(p_nombre)` crea el espacio de la pareja y devuelve un código de 10 caracteres,
-  de un solo uso, válido por 48 horas.
+- `crear_espacio(p_nombre_pareja)` crea el espacio de la pareja y devuelve un código de 10
+  caracteres, de un solo uso, válido por 48 horas.
 - `unirse_espacio(p_codigo)` une la cuenta al espacio y anula el código.
+- `renovar_codigo()` genera un código nuevo si el anterior venció.
+- `ver_invitacion(p_codigo)` devuelve los nombres de quien invita y de la persona invitada. Es la
+  única función que se puede llamar sin sesión.
 
 Principios del esquema:
 

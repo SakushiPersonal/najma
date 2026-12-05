@@ -116,3 +116,13 @@ button.texto { background: none; color: var(--texto-suave); font-weight: 500; pa
   padding: 24px;
   text-align: center;
 }
+
+.lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.lista li { display: flex; gap: 10px; align-items: baseline; color: var(--texto-suave); }
+.lista li::before { content: ''; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--estrella); }
+
+.separador { display: flex; align-items: center; gap: 12px; color: var(--texto-suave); font-size: 0.875rem; }
+.separador::before, .separador::after { content: ''; flex: 1; block-size: 1px; background: var(--borde); }
+
+.invitacion { border: 1px solid var(--acento); background: var(--superficie-alta); }
+.enlace { font-size: 0.8rem; color: var(--texto-suave); overflow-wrap: anywhere; text-align: center; }

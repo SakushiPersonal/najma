@@ -13,3 +13,8 @@ export function textos(idioma: string): Textos {
 }
 
 export type { Textos }
+
+/** Reemplaza marcadores como {nombre} dentro de un texto. */
+export function con(texto: string, valores: Record<string, string>): string {
+  return texto.replace(/\{(\w+)\}/g, (_todo, clave: string) => valores[clave] ?? '')
+}
