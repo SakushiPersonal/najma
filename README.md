@@ -8,8 +8,9 @@ por las tiendas de aplicaciones.
 
 ## Estado
 
-Semana 1 del MVP: base de datos, reglas de acceso, cuentas con correo y contraseña, e invitación
-de la pareja por enlace o código. Todavía no hay citas ni juegos.
+Semana 2 del MVP: cuentas, invitación de la pareja, motor de citas y el primer juego (pregunta
+del día), con recuerdos que aparecen como estrellas en el cielo. Faltan los otros tres juegos,
+el botón de momento y el tiempo real.
 
 ## Stack
 
@@ -54,9 +55,12 @@ confirmación de cuenta y de recuperación de contraseña no vuelven a la app.
 
 ```
 src/
-  lib/         cliente de Supabase y tipos
+  lib/         cliente de Supabase, tipos y llamadas del motor de citas
   i18n/        textos en español e inglés
-  pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, ConfigurarPerfil, Emparejar, Inicio
+  juegos/      un archivo por juego: cómo se ve su ronda y su parte del recuerdo
+  componentes/ piezas compartidas (cielo, selector de fecha)
+  pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, ConfigurarPerfil, Emparejar,
+               Inicio, Cita, Recuerdo
 supabase/
   migrations/  esquema de la base, en orden
 ```
@@ -78,6 +82,31 @@ Principios del esquema:
 - El cliente solo lee filas de su propio espacio.
 - `rondas_estado` y `turnos` no se leen desde el cliente: guardan respuestas que aún no deben
   verse. Las escribe y las lee solo el servidor.
+
+## Citas y juegos
+
+Las reglas de los juegos corren en la base de datos, no en el navegador. Así las respuestas
+ocultas nunca llegan al cliente antes de tiempo y los turnos simultáneos quedan ordenados.
+
+El cliente usa cuatro funciones:
+
+- `abrir_cita(p_juegos)` crea la cita con una ronda por cada juego de la lista (de 1 a 4).
+- `ver_cita(p_cita)` devuelve la cita como la puede ver quien pregunta. Sin argumento, la cita abierta.
+- `jugar_turno(p_ronda, p_turno)` aplica un turno. Al terminar la última ronda la cita se cierra sola.
+- `cerrar_cita(p_cita)` guarda lo jugado hasta ahí; si no se jugó nada, cancela la cita.
+
+Al cerrarse, la cita genera un recuerdo y su estrella. La posición de la estrella se calcula una
+sola vez, a partir de la semilla de la pareja, y no cambia.
+
+### Agregar un juego
+
+1. En una migración, crea sus cinco funciones en el esquema `privado`: `<juego>_crear`,
+   `<juego>_aplicar`, `<juego>_terminada`, `<juego>_vista` y `<juego>_resumir`. La vista debe
+   incluir `me_toca`.
+2. Agrega una rama en cada despachador (`juego_crear`, `juego_aplicar`, `juego_terminada`,
+   `juego_vista`, `juego_resumir`) y en `juego_familia`.
+3. En `src/juegos/`, crea el archivo con sus componentes `Ronda` y `Resumen` y regístralo en
+   `src/juegos/index.ts`.
 
 ## Reglas de producto
 

@@ -142,5 +142,14 @@ export default function App() {
   // Antes de emparejar, cada persona confirma sus propios datos.
   if (!datos.perfil.configurado_en) return <ConfigurarPerfil t={t} perfil={datos.perfil} alTerminar={recargar} />
   if (!datos.espacio) return <Emparejar t={t} perfil={datos.perfil} invitacion={invitacion} alTerminar={recargar} />
-  return <Inicio t={t} espacio={datos.espacio} miembros={datos.miembros} yo={sesion.user.id} alCambiar={recargar} />
+  return (
+    <Inicio
+      t={t}
+      espacio={datos.espacio}
+      miembros={datos.miembros}
+      yo={sesion.user.id}
+      idioma={datos.perfil.idioma}
+      alCambiar={recargar}
+    />
+  )
 }

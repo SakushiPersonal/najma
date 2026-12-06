@@ -1,10 +1,25 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Cielo } from '../componentes/Cielo'
 import { con, type Textos } from '../i18n'
+import { rondasPorDefecto } from '../juegos'
+import {
+  abrirCita,
+  ErrorCita,
+  listarRecuerdos,
+  meToca,
+  registrarVista,
+  verCita,
+  type Cita as DatosCita,
+  type Recuerdo as DatosRecuerdo,
+} from '../lib/citas'
 import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
 import type { Espacio, Miembro } from '../lib/tipos'
+import { Cita } from './Cita'
+import { Recuerdo } from './Recuerdo'
 
-type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; alCambiar: () => void }
+type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; idioma: string; alCambiar: () => void }
+type Vista = { tipo: 'cielo' } | { tipo: 'cita' } | { tipo: 'recuerdo'; id: string }
 
 function hora(zona: string | undefined): string {
   try {
@@ -14,17 +29,72 @@ function hora(zona: string | undefined): string {
   }
 }
 
-export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
+export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
+  const [vista, setVista] = useState<Vista>({ tipo: 'cielo' })
+  const [recuerdos, setRecuerdos] = useState<DatosRecuerdo[]>([])
+  const [cita, setCita] = useState<DatosCita | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   // La hora de carga basta para saber si el código venció; la pantalla se recarga sola mientras espera.
   const [ahora] = useState(() => Date.now())
-  const codigo = espacio.codigo_invitacion
-  const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora)
-  const enlace = codigo ? enlaceInvitacion(codigo) : ''
-  const mensaje = con(t.mensajeInvitacion, { enlace })
+
   const completo = miembros.length === 2
   const pareja = miembros.find((m) => m.perfil_id !== yo)?.perfiles
   const mio = miembros.find((m) => m.perfil_id === yo)?.perfiles
+  const nombrePareja = pareja?.nombre ?? t.tuPareja
+  const codigo = espacio.codigo_invitacion
+  const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora)
+  const enlace = codigo ? enlaceInvitacion(codigo) : ''
+
+  const actualizar = useCallback(() => {
+    if (!completo) return
+    listarRecuerdos().then(setRecuerdos, () => undefined)
+    verCita().then(setCita, () => undefined)
+  }, [completo])
+
+  // En el cielo se revisa cada tanto si la pareja abrió una cita o jugó su turno.
+  const recuerdo = vista.tipo === 'recuerdo' ? recuerdos.find((r) => r.id === vista.id) : undefined
+  const enCielo = !(vista.tipo === 'cita' && cita) && !recuerdo
+  useEffect(() => {
+    if (!enCielo) return
+    actualizar()
+    const id = window.setInterval(actualizar, 10000)
+    return () => window.clearInterval(id)
+  }, [enCielo, actualizar])
+
+  async function empezar() {
+    setOcupado(true)
+    setError(null)
+    try {
+      setCita(await abrirCita(rondasPorDefecto))
+      setVista({ tipo: 'cita' })
+    } catch (e) {
+      if (e instanceof ErrorCita && e.codigo === 'cita_abierta') {
+        setError(t.citaYaAbierta)
+        actualizar()
+      } else {
+        setError(t.errorGenerico)
+      }
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function alTerminarCita(recuerdoId: string | null) {
+    setCita(null)
+    if (!recuerdoId) {
+      setVista({ tipo: 'cielo' })
+      return
+    }
+    setRecuerdos(await listarRecuerdos().catch(() => recuerdos))
+    setVista({ tipo: 'recuerdo', id: recuerdoId })
+  }
+
+  function abrirRecuerdo(r: DatosRecuerdo) {
+    registrarVista(r, yo)
+    setVista({ tipo: 'recuerdo', id: r.id })
+  }
 
   async function copiar() {
     try {
@@ -38,7 +108,7 @@ export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
   async function compartir() {
     if (!navigator.share) return copiar()
     try {
-      await navigator.share({ text: mensaje })
+      await navigator.share({ text: con(t.mensajeInvitacion, { enlace }) })
     } catch {
       /* la persona cerró el menú de compartir */
     }
@@ -47,6 +117,32 @@ export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
   async function renovar() {
     const { error } = await supabase.rpc('renovar_codigo')
     if (!error) alCambiar()
+  }
+
+  if (vista.tipo === 'cita' && cita) {
+    return (
+      <Cita
+        t={t}
+        inicial={cita}
+        nombrePareja={nombrePareja}
+        idioma={idioma}
+        alTerminar={(id) => void alTerminarCita(id)}
+        alSalir={() => setVista({ tipo: 'cielo' })}
+      />
+    )
+  }
+
+  if (recuerdo) {
+    return (
+      <Recuerdo
+        t={t}
+        recuerdo={recuerdo}
+        yo={yo}
+        nombrePareja={nombrePareja}
+        idioma={idioma}
+        alVolver={() => setVista({ tipo: 'cielo' })}
+      />
+    )
   }
 
   return (
@@ -64,17 +160,24 @@ export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
         )}
       </div>
 
-      <div className="cielo">
-        <p className="suave">{t.cieloVacio}</p>
-      </div>
+      <Cielo t={t} recuerdos={recuerdos} idioma={idioma} alAbrir={abrirRecuerdo} />
 
-      {completo ? (
-        <section className="tarjeta">
-          <p className="aviso">{t.juntos}</p>
-          <button type="button" disabled>{t.empezarCita}</button>
-          <p className="suave chico">{t.pronto}</p>
+      {completo && cita && (
+        <section className="tarjeta invitacion">
+          <span className="etiqueta">{t.citaEnCurso}</span>
+          <h2>{meToca(cita) ? t.tuTurno : con(t.esperandoA, { nombre: nombrePareja })}</h2>
+          <button type="button" onClick={() => setVista({ tipo: 'cita' })}>{t.continuar}</button>
         </section>
-      ) : (
+      )}
+
+      {completo && !cita && (
+        <section className="tarjeta">
+          <button type="button" onClick={() => void empezar()} disabled={ocupado}>{t.empezarCita}</button>
+          <p className="suave chico">{t.unaRonda}</p>
+        </section>
+      )}
+
+      {!completo && (
         <section className="tarjeta">
           <h2>{t.esperandoTitulo}</h2>
           {vencido ? (
@@ -96,6 +199,7 @@ export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
         </section>
       )}
 
+      {error && <p className="error" role="alert">{error}</p>}
       <button type="button" className="texto" onClick={() => void supabase.auth.signOut()}>{t.salir}</button>
     </main>
   )

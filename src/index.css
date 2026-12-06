@@ -182,3 +182,33 @@ button.texto { background: none; color: var(--texto-suave); font-weight: 500; pa
 .fecha__rejilla button:hover:not(:disabled) { background: var(--superficie-alta); }
 .fecha__rejilla button.elegido { background: var(--acento); color: var(--fondo); font-weight: 700; }
 .fecha__rejilla button:disabled { opacity: 0.3; }
+
+/* Citas y recuerdos */
+textarea {
+  inline-size: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  resize: vertical;
+}
+textarea:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.pregunta { font-size: 1.5rem; line-height: 1.2; }
+h2.pregunta { font-size: 1.15rem; }
+.respuesta { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.progreso { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.progreso span { block-size: 6px; border-radius: 3px; background: var(--borde); }
+.progreso span.hecha { background: var(--estrella); }
+.progreso span.actual { background: var(--acento); }
+
+.empuja { margin-block-start: auto; }
+
+.cielo--vivo { padding: 0; overflow: hidden; }
+.cielo--vivo svg { inline-size: 100%; block-size: 100%; display: block; }
+.cielo__pie { position: absolute; inset-inline-start: 14px; inset-block-end: 10px; }
+.estrella { cursor: pointer; }
+.estrella:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
