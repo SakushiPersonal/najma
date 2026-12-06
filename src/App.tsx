@@ -7,6 +7,7 @@ import type { Espacio, Miembro, Perfil } from './lib/tipos'
 import { Acceso, type Modo } from './pantallas/Acceso'
 import { Bienvenida } from './pantallas/Bienvenida'
 import { Emparejar } from './pantallas/Emparejar'
+import { EsperaCorreo } from './pantallas/EsperaCorreo'
 import { Inicio } from './pantallas/Inicio'
 import { NuevaClave } from './pantallas/NuevaClave'
 
@@ -56,6 +57,8 @@ export default function App() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined)
   const [recuperando, setRecuperando] = useState(false)
   const [vista, setVista] = useState<'bienvenida' | Modo>('bienvenida')
+  // Cuenta recién creada que aún no confirma su correo. Solo vive en memoria.
+  const [pendiente, setPendiente] = useState<{ correo: string; clave: string } | null>(null)
   const [codigo] = useState(capturarCodigo)
   const [invitacion, setInvitacion] = useState<Invitacion | null>(null)
   const [cargados, setDatos] = useState<Datos | null>(null)
@@ -69,6 +72,8 @@ export default function App() {
     void supabase.auth.getSession().then(({ data }) => setSesion(data.session))
     const { data } = supabase.auth.onAuthStateChange((evento, nueva) => {
       if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+      // Con sesión iniciada ya no hace falta guardar los datos del registro.
+      if (nueva) setPendiente(null)
       setSesion(nueva)
     })
     return () => data.subscription.unsubscribe()
@@ -108,10 +113,21 @@ export default function App() {
   if (sesion === undefined) return cargando
   if (recuperando && sesion) return <NuevaClave t={t} alTerminar={() => setRecuperando(false)} />
   if (!sesion) {
+    if (pendiente) {
+      return <EsperaCorreo t={t} correo={pendiente.correo} clave={pendiente.clave} alCancelar={() => setPendiente(null)} />
+    }
     if (vista === 'bienvenida') {
       return <Bienvenida t={t} invitacion={invitacion} alCrear={() => setVista('crear')} alEntrar={() => setVista('entrar')} />
     }
-    return <Acceso t={t} modo={vista} cambiarModo={setVista} volver={() => setVista('bienvenida')} />
+    return (
+      <Acceso
+        t={t}
+        modo={vista}
+        cambiarModo={setVista}
+        volver={() => setVista('bienvenida')}
+        alRegistrar={(correo, clave) => setPendiente({ correo, clave })}
+      />
+    )
   }
   if (fallo) {
     return (

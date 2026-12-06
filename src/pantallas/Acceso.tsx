@@ -3,9 +3,16 @@ import type { Textos } from '../i18n'
 import { supabase } from '../lib/supabase'
 
 export type Modo = 'entrar' | 'crear' | 'recuperar'
-type Props = { t: Textos; modo: Modo; cambiarModo: (m: Modo) => void; volver: () => void }
+type Props = {
+  t: Textos
+  modo: Modo
+  cambiarModo: (m: Modo) => void
+  volver: () => void
+  alRegistrar: (correo: string, clave: string) => void
+}
 
-const conGoogle = import.meta.env.VITE_GOOGLE === '1'
+// El acceso con Google se muestra salvo que se apague con VITE_GOOGLE=0.
+const conGoogle = import.meta.env.VITE_GOOGLE !== '0'
 
 function mensajeError(t: Textos, codigo: string | undefined): string {
   if (codigo === 'invalid_credentials') return t.credencialesInvalidas
@@ -14,7 +21,7 @@ function mensajeError(t: Textos, codigo: string | undefined): string {
   return t.errorGenerico
 }
 
-export function Acceso({ t, modo, cambiarModo, volver }: Props) {
+export function Acceso({ t, modo, cambiarModo, volver, alRegistrar }: Props) {
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
@@ -46,7 +53,8 @@ export function Acceso({ t, modo, cambiarModo, volver }: Props) {
         options: { data: { nombre: nombre.trim() }, emailRedirectTo: destino },
       })
       if (error) setError(mensajeError(t, error.code))
-      else if (!data.session) setAviso(t.confirmaCorreo)
+      // Sin sesión todavía: falta confirmar el correo.
+      else if (!data.session) alRegistrar(email, clave)
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: destino })
       if (error) setError(t.errorGenerico)
