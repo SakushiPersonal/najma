@@ -21,10 +21,7 @@ export function Inicio({ t, espacio, miembros, yo, alCambiar }: Props) {
   const codigo = espacio.codigo_invitacion
   const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora)
   const enlace = codigo ? enlaceInvitacion(codigo) : ''
-  const mensaje = con(t.mensajeInvitacion, {
-    invitado: espacio.nombre_invitado ? `${espacio.nombre_invitado}, ` : '',
-    enlace,
-  })
+  const mensaje = con(t.mensajeInvitacion, { enlace })
   const completo = miembros.length === 2
   const pareja = miembros.find((m) => m.perfil_id !== yo)?.perfiles
   const mio = miembros.find((m) => m.perfil_id === yo)?.perfiles

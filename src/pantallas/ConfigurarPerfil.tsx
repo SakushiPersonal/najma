@@ -1,15 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { SelectorFecha } from '../componentes/SelectorFecha'
 import type { Textos } from '../i18n'
 import { supabase } from '../lib/supabase'
 import type { Perfil, Sexo } from '../lib/tipos'
 
 type Props = { t: Textos; perfil: Perfil; alTerminar: () => void }
-
-/** Fecha de hoy como AAAA-MM-DD, para limitar el selector de fecha. */
-function hoy(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 export function ConfigurarPerfil({ t, perfil, alTerminar }: Props) {
   const [nombre, setNombre] = useState(perfil.nombre ?? '')
@@ -17,12 +12,11 @@ export function ConfigurarPerfil({ t, perfil, alTerminar }: Props) {
   const [sexo, setSexo] = useState<Sexo | ''>(perfil.sexo ?? '')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const limite = hoy()
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
-    if (nacimiento < '1900-01-01' || nacimiento > limite) {
-      setError(t.nacimientoInvalida)
+    if (!nacimiento) {
+      setError(t.nacimientoFalta)
       return
     }
     setOcupado(true)
@@ -67,16 +61,7 @@ export function ConfigurarPerfil({ t, perfil, alTerminar }: Props) {
 
         <div className="grupo">
           <label htmlFor="perfil-nacimiento">{t.nacimiento}</label>
-          <input
-            id="perfil-nacimiento"
-            type="date"
-            required
-            min="1900-01-01"
-            max={limite}
-            autoComplete="bday"
-            value={nacimiento}
-            onChange={(e) => setNacimiento(e.target.value)}
-          />
+          <SelectorFecha id="perfil-nacimiento" valor={nacimiento} alCambiar={setNacimiento} idioma={perfil.idioma} t={t} />
         </div>
 
         <div className="grupo">

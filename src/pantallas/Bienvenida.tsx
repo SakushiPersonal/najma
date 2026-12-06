@@ -7,7 +7,6 @@ export function TarjetaInvitacion({ t, invitacion }: { t: Textos; invitacion: In
   if (!invitacion.valida) return <p className="error" role="alert">{t.invitacionVencida}</p>
   return (
     <section className="tarjeta invitacion">
-      {invitacion.invitado && <span className="etiqueta">{con(t.invitacionHola, { invitado: invitacion.invitado })}</span>}
       <h2>{invitacion.invita ? con(t.invitacionDe, { invita: invitacion.invita }) : t.invitacionSinNombre}</h2>
     </section>
   )

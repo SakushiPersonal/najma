@@ -14,7 +14,6 @@ function mensajeError(t: Textos, mensaje: string | undefined): string {
 }
 
 export function Emparejar({ t, perfil, invitacion, alTerminar }: Props) {
-  const [nombrePareja, setNombrePareja] = useState('')
   const [codigo, setCodigo] = useState('')
   const [ignorarInvitacion, setIgnorarInvitacion] = useState(false)
   const [ocupado, setOcupado] = useState(false)
@@ -36,7 +35,7 @@ export function Emparejar({ t, perfil, invitacion, alTerminar }: Props) {
 
   function crear(e: FormEvent) {
     e.preventDefault()
-    void ejecutar(() => supabase.rpc('crear_espacio', { p_nombre_pareja: nombrePareja }))
+    void ejecutar(() => supabase.rpc('crear_espacio'))
   }
 
   function unirse(e: FormEvent, conCodigo: string) {
@@ -67,11 +66,7 @@ export function Emparejar({ t, perfil, invitacion, alTerminar }: Props) {
         <>
           <form className="tarjeta" onSubmit={crear}>
             <h2>{t.crearTitulo}</h2>
-            <div className="grupo">
-              <label htmlFor="pareja">{t.nombrePareja}</label>
-              <input id="pareja" required maxLength={40} aria-describedby="pareja-ayuda" value={nombrePareja} onChange={(e) => setNombrePareja(e.target.value)} />
-              <span id="pareja-ayuda" className="suave chico">{t.nombreParejaAyuda}</span>
-            </div>
+            <p className="suave chico">{t.crearTexto}</p>
             <button type="submit" disabled={ocupado}>{t.crearBoton}</button>
           </form>
 

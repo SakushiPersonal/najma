@@ -42,8 +42,8 @@ confirmación de cuenta y de recuperación de contraseña no vuelven a la app.
 1. La pantalla de bienvenida presenta la app y ofrece crear cuenta o entrar.
 2. La primera vez, cada persona confirma su perfil: nombre o apodo, fecha de nacimiento y,
    si quiere, sexo. El nombre viene rellenado desde el registro o desde la cuenta de Google.
-3. Quien no tiene pareja conectada empieza un cielo: indica el nombre de su pareja y recibe un
-   enlace de invitación (`/?invitacion=CÓDIGO`) y el código.
+3. Quien no tiene pareja conectada empieza un cielo y recibe un enlace de invitación
+   (`/?invitacion=CÓDIGO`) y el código. Cada persona escribe solo su propio nombre.
 4. Al crear una cuenta con correo, la app muestra una pantalla de espera hasta que se confirma
    el correo. Avanza sola si el enlace se abre en el mismo navegador; si se abre en otro
    dispositivo, basta tocar "Ya confirmé mi correo".
@@ -78,6 +78,11 @@ Principios del esquema:
 - El cliente solo lee filas de su propio espacio.
 - `rondas_estado` y `turnos` no se leen desde el cliente: guardan respuestas que aún no deben
   verse. Las escribe y las lee solo el servidor.
+
+## Reglas de producto
+
+- Los niveles subidos de tono de los juegos solo están disponibles para personas de 18 años o
+  más, según la fecha de nacimiento del perfil. La comprobación se hará en el servidor.
 
 ## Convenciones
 

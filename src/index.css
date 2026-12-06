@@ -126,3 +126,59 @@ button.texto { background: none; color: var(--texto-suave); font-weight: 500; pa
 
 .invitacion { border: 1px solid var(--acento); background: var(--superficie-alta); }
 .enlace { font-size: 0.8rem; color: var(--texto-suave); overflow-wrap: anywhere; text-align: center; }
+
+/* Selector de fecha propio */
+.fecha { display: flex; flex-direction: column; gap: 8px; }
+
+.fecha__campo {
+  inline-size: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto);
+  font-weight: 400;
+  text-align: start;
+}
+.fecha__campo--vacio { color: var(--texto-suave); }
+.fecha__campo[aria-expanded='true'] { border-color: var(--acento); }
+
+.fecha__panel {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fecha__pasos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fecha__pasos button {
+  padding: 10px 6px;
+  min-block-size: 44px;
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.fecha__pasos button.activo { background: var(--superficie-alta); color: var(--estrella); }
+
+.fecha__rejilla { display: grid; gap: 6px; }
+.fecha__rejilla--anios { grid-template-columns: repeat(4, minmax(0, 1fr)); max-block-size: 232px; overflow-y: auto; }
+.fecha__rejilla--meses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fecha__rejilla--dias { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+.fecha__rejilla button {
+  padding: 0;
+  min-block-size: 44px;
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+.fecha__rejilla button:hover:not(:disabled) { background: var(--superficie-alta); }
+.fecha__rejilla button.elegido { background: var(--acento); color: var(--fondo); font-weight: 700; }
+.fecha__rejilla button:disabled { opacity: 0.3; }
