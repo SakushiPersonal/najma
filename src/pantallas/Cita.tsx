@@ -22,6 +22,8 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(false)
   const [armado, setArmado] = useState(false)
+  // Turno que no se pudo enviar por falta de conexión; se reintenta al volver.
+  const [pendiente, setPendiente] = useState<{ ronda: string; turno: Record<string, unknown> } | null>(null)
   const actual = rondaActual(cita)
   const mostrada = cita.rondas.find((r) => r.id === verId) ?? actual
   const hechas = cita.rondas.filter((r) => r.terminada).length
@@ -45,9 +47,10 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [cita.id, pulso])
 
-  async function ejecutar(accion: () => Promise<DatosCita | null>, rondaJugada?: string) {
+  async function ejecutar(accion: () => Promise<DatosCita | null>, rondaJugada?: string, turnoJugado?: Record<string, unknown>) {
     setOcupado(true)
     setError(false)
+    setPendiente(null)
     try {
       const nueva = await accion()
       // Si mi turno cerró la ronda, me quedo viéndola para leer el resultado.
@@ -58,11 +61,22 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
     } catch (e) {
       // Si la cita cambió por detrás (la pareja la cerró), se vuelve a leer.
       if (e instanceof ErrorCita && e.codigo !== 'error') recibir(await verCita(cita.id).catch(() => cita))
+      else if (!navigator.onLine && rondaJugada && turnoJugado) setPendiente({ ronda: rondaJugada, turno: turnoJugado })
       else setError(true)
     } finally {
       setOcupado(false)
     }
   }
+
+  // Al volver la conexión se envía el turno que quedó esperando.
+  useEffect(() => {
+    if (!pendiente) return
+    const reintentar = () => void ejecutar(() => jugarTurno(pendiente.ronda, pendiente.turno), pendiente.ronda, pendiente.turno)
+    window.addEventListener('online', reintentar)
+    return () => window.removeEventListener('online', reintentar)
+    // Solo cambia cuando hay un turno nuevo en espera.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendiente])
 
   function cerrar() {
     if (!armado) {
@@ -116,7 +130,7 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
           yo={yo}
           nombrePareja={nombrePareja}
           ocupado={ocupado}
-          jugar={(turno) => void ejecutar(() => jugarTurno(mostrada.id, turno), mostrada.id)}
+          jugar={(turno) => void ejecutar(() => jugarTurno(mostrada.id, turno), mostrada.id, turno)}
         />
       )}
 
@@ -125,6 +139,7 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
       )}
 
       {error && <p className="error" role="alert">{t.errorGenerico}</p>}
+      {pendiente && <p className="aviso" role="status">{t.pendienteEnvio}</p>}
 
       <button type="button" className="texto empuja" onClick={cerrar} disabled={ocupado}>
         {armado ? t.confirmarToque : hechas > 0 ? t.cerrarAqui : t.cancelarCita}

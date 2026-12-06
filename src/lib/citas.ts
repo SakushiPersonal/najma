@@ -31,6 +31,8 @@ export type Recuerdo = {
   titulo: string | null
   resumen_json: Record<string, unknown>[]
   estrella_json: Estrella
+  /** Índices de las actividades marcadas como momento destacado. */
+  destacados: number[]
 }
 
 /** Código de error del servidor (por ejemplo "cita_abierta"), o "error" si no lo hay. */
@@ -66,13 +68,20 @@ export async function partidasAbiertas(): Promise<Cita[]> {
 export async function listarRecuerdos(): Promise<Recuerdo[]> {
   const { data, error } = await supabase
     .from('recuerdos')
-    .select('id, espacio_id, fecha, titulo, resumen_json, estrella_json')
+    .select('id, espacio_id, fecha, titulo, resumen_json, estrella_json, destacados')
     // Los recuerdos del día son los que no cuelgan de una cita antigua.
     .is('cita_id', null)
     .order('fecha', { ascending: true })
     .returns<Recuerdo[]>()
   if (error) throw new ErrorCita('error')
   return data ?? []
+}
+
+/** Marca o desmarca una actividad del día como momento destacado. Devuelve la lista actualizada. */
+export async function destacarActividad(recuerdoId: string, indice: number, activo: boolean): Promise<number[]> {
+  const { data, error } = await supabase.rpc('destacar_actividad', { p_recuerdo: recuerdoId, p_indice: indice, p_activo: activo })
+  if (error) throw new ErrorCita('error')
+  return (data as number[] | null) ?? []
 }
 
 /** Deja registro de que alguien volvió a mirar un recuerdo. No interrumpe si falla. */

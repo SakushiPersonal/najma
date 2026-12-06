@@ -18,6 +18,7 @@ import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
 import { escucharEspacio } from '../lib/tiempoReal'
 import type { Espacio, Miembro } from '../lib/tipos'
+import { Ajustes } from './Ajustes'
 import { Cita } from './Cita'
 import { Juegos } from './Juegos'
 import { PreguntaDelDia } from './PreguntaDelDia'
@@ -27,6 +28,7 @@ type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; idi
 type Vista =
   | { tipo: 'cielo' }
   | { tipo: 'juegos' }
+  | { tipo: 'ajustes' }
   | { tipo: 'partida'; id: string }
   | { tipo: 'pregunta'; ayer: boolean }
   | { tipo: 'recuerdo'; fecha: string }
@@ -213,8 +215,35 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     )
   }
 
+  if (vista.tipo === 'ajustes') {
+    return (
+      <Ajustes
+        t={t}
+        yo={yo}
+        nombre={mio?.nombre ?? ''}
+        idioma={idioma}
+        espacio={espacio}
+        alGuardar={() => {
+          alCambiar()
+          actualizar()
+        }}
+        alVolver={volverAlCielo}
+      />
+    )
+  }
+
   if (recuerdo) {
-    return <Recuerdo t={t} recuerdo={recuerdo} yo={yo} nombrePareja={nombrePareja} idioma={idioma} alVolver={volverAlCielo} />
+    return (
+      <Recuerdo
+        t={t}
+        recuerdo={recuerdo}
+        yo={yo}
+        nombrePareja={nombrePareja}
+        idioma={idioma}
+        alCambiar={(destacados) => setRecuerdos((lista) => lista.map((r) => (r.id === recuerdo.id ? { ...r, destacados } : r)))}
+        alVolver={volverAlCielo}
+      />
+    )
   }
 
   const vistaPregunta = pregunta?.vista as { pregunta?: string; me_toca?: boolean } | undefined
@@ -308,7 +337,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
           {con(t.cambiaDia, { hora: hora(new Date(pregunta.cambia_en)) })}
         </p>
       )}
-      <button type="button" className="texto" onClick={() => void supabase.auth.signOut()}>{t.salir}</button>
+      <button type="button" className="texto" onClick={() => setVista({ tipo: 'ajustes' })}>{t.ajustes}</button>
     </main>
   )
 }

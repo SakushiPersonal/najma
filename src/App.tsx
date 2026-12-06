@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { idiomaInicial, textos } from './i18n'
 import { capturarCodigo, olvidarCodigo, type Invitacion } from './lib/invitacion'
 import { supabase } from './lib/supabase'
@@ -11,6 +11,16 @@ import { Emparejar } from './pantallas/Emparejar'
 import { EsperaCorreo } from './pantallas/EsperaCorreo'
 import { Inicio } from './pantallas/Inicio'
 import { NuevaClave } from './pantallas/NuevaClave'
+
+// Estado de la conexión del dispositivo.
+function suscribirConexion(avisar: () => void): () => void {
+  window.addEventListener('online', avisar)
+  window.addEventListener('offline', avisar)
+  return () => {
+    window.removeEventListener('online', avisar)
+    window.removeEventListener('offline', avisar)
+  }
+}
 
 type Datos = { perfil: Perfil; espacio: Espacio | null; miembros: Miembro[] }
 type FilaInvitacion = { valida: boolean; invita: string | null; invitado: string | null }
@@ -34,7 +44,7 @@ async function cargarDatos(usuarioId: string): Promise<Datos> {
 
   const { data: espacio } = await supabase
     .from('espacios')
-    .select('id, nombre, codigo_invitacion, codigo_vence_en, nombre_invitado, semilla')
+    .select('id, nombre, codigo_invitacion, codigo_vence_en, nombre_invitado, semilla, zona_horaria, cambio_dia_hora')
     .limit(1)
     .maybeSingle<Espacio>()
 
@@ -55,6 +65,16 @@ async function consultarInvitacion(codigo: string): Promise<Invitacion> {
 }
 
 export default function App() {
+  const enLinea = useSyncExternalStore(suscribirConexion, () => navigator.onLine)
+  return (
+    <>
+      {!enLinea && <div className="sin-conexion" role="status">{textos(idiomaInicial()).sinConexion}</div>}
+      <Contenido />
+    </>
+  )
+}
+
+function Contenido() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined)
   const [recuperando, setRecuperando] = useState(false)
   const [vista, setVista] = useState<'bienvenida' | Modo>('bienvenida')

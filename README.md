@@ -118,6 +118,13 @@ El cliente se entera de los cambios por Supabase Realtime sobre `citas`, `rondas
 El aviso no trae datos: al recibirlo, la app vuelve a llamar a `ver_cita`. Si el aviso no llega,
 una consulta periódica hace de respaldo.
 
+### Cierre del MVP
+
+- **Afinidad** (`afinidad`): seis preguntas de formatos distintos (sí/no, opción, escala 1 a 5, texto). En las de sí/no solo se revela lo que ambos quieren. Las cartas guardan pregunta y opciones separadas por `|`.
+- **Momentos destacados**: `destacar_actividad(p_recuerdo, p_indice, p_activo)` marca una actividad del día; los índices quedan en `recuerdos.destacados`.
+- **Ajustes**: nombre, idioma y hora de cambio del día (`configurar_espacio`, vale para los dos).
+- **Sin conexión**: una banda avisa cuando no hay red; un turno enviado sin red queda en espera y se reintenta solo al volver (mientras la pantalla de la partida siga abierta).
+
 ### Agregar un juego
 
 1. En una migración, crea sus funciones en el esquema `privado`: `<juego>_crear`,

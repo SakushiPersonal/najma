@@ -1,3 +1,4 @@
+import { afinidad } from './Afinidad'
 import { dibujoFrases } from './DibujoFrases'
 import { dibujoMedias } from './DibujoMedias'
 import { preguntaDia } from './PreguntaDia'
@@ -6,7 +7,7 @@ import type { Juego } from './tipos'
 import { verdadReto } from './VerdadReto'
 
 /** Juegos que se ofrecen en la sección de juegos, en orden. La pregunta del día vive en el inicio. */
-export const listaJuegos: Juego[] = [verdadReto, dibujoFrases, quiz]
+export const listaJuegos: Juego[] = [verdadReto, dibujoFrases, quiz, afinidad]
 
 /**
  * Registro por id. Incluye juegos que ya no se ofrecen (dibujo a medias) para
