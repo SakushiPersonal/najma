@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase'
 import type { Espacio, Miembro, Perfil } from './lib/tipos'
 import { Acceso, type Modo } from './pantallas/Acceso'
 import { Bienvenida } from './pantallas/Bienvenida'
+import { ConfigurarPerfil } from './pantallas/ConfigurarPerfil'
 import { Emparejar } from './pantallas/Emparejar'
 import { EsperaCorreo } from './pantallas/EsperaCorreo'
 import { Inicio } from './pantallas/Inicio'
@@ -17,7 +18,7 @@ type FilaInvitacion = { valida: boolean; invita: string | null; invitado: string
 async function cargarDatos(usuarioId: string): Promise<Datos> {
   const { data: perfil, error } = await supabase
     .from('perfiles')
-    .select('id, nombre, idioma, zona_horaria')
+    .select('id, nombre, idioma, zona_horaria, fecha_nacimiento, sexo, configurado_en')
     .eq('id', usuarioId)
     .single<Perfil>()
   if (error || !perfil) throw error ?? new Error('perfil')
@@ -138,6 +139,8 @@ export default function App() {
     )
   }
   if (!datos) return cargando
+  // Antes de emparejar, cada persona confirma sus propios datos.
+  if (!datos.perfil.configurado_en) return <ConfigurarPerfil t={t} perfil={datos.perfil} alTerminar={recargar} />
   if (!datos.espacio) return <Emparejar t={t} perfil={datos.perfil} invitacion={invitacion} alTerminar={recargar} />
   return <Inicio t={t} espacio={datos.espacio} miembros={datos.miembros} yo={sesion.user.id} alCambiar={recargar} />
 }

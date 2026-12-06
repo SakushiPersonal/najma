@@ -40,12 +40,14 @@ confirmación de cuenta y de recuperación de contraseña no vuelven a la app.
 ## Flujo de acceso
 
 1. La pantalla de bienvenida presenta la app y ofrece crear cuenta o entrar.
-2. Quien no tiene pareja conectada empieza un cielo: indica el nombre de su pareja y recibe un
+2. La primera vez, cada persona confirma su perfil: nombre o apodo, fecha de nacimiento y,
+   si quiere, sexo. El nombre viene rellenado desde el registro o desde la cuenta de Google.
+3. Quien no tiene pareja conectada empieza un cielo: indica el nombre de su pareja y recibe un
    enlace de invitación (`/?invitacion=CÓDIGO`) y el código.
-3. Al crear una cuenta con correo, la app muestra una pantalla de espera hasta que se confirma
+4. Al crear una cuenta con correo, la app muestra una pantalla de espera hasta que se confirma
    el correo. Avanza sola si el enlace se abre en el mismo navegador; si se abre en otro
    dispositivo, basta tocar "Ya confirmé mi correo".
-4. Quien abre el enlace de invitación ve quién lo invitó. Si no tiene sesión, crea su cuenta o entra; el código
+5. Quien abre el enlace de invitación ve quién lo invitó. Si no tiene sesión, crea su cuenta o entra; el código
    se conserva y al volver solo confirma que quiere unirse.
 
 ## Estructura
@@ -54,7 +56,7 @@ confirmación de cuenta y de recuperación de contraseña no vuelven a la app.
 src/
   lib/         cliente de Supabase y tipos
   i18n/        textos en español e inglés
-  pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, Emparejar, Inicio
+  pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, ConfigurarPerfil, Emparejar, Inicio
 supabase/
   migrations/  esquema de la base, en orden
 ```

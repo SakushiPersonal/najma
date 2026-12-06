@@ -3,7 +3,12 @@ export type Perfil = {
   nombre: string | null
   idioma: string
   zona_horaria: string
+  fecha_nacimiento: string | null
+  sexo: Sexo | null
+  configurado_en: string | null
 }
+
+export type Sexo = 'mujer' | 'hombre' | 'otro' | 'prefiero_no_decir'
 
 export type Espacio = {
   id: string

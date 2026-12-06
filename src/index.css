@@ -65,7 +65,7 @@ p { margin: 0; }
 
 label { font-size: 0.875rem; color: var(--texto-suave); }
 
-input {
+input, select {
   inline-size: 100%;
   padding: 14px;
   border-radius: 12px;
@@ -74,7 +74,7 @@ input {
   color: var(--texto);
   font: inherit;
 }
-input:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 button {
   padding: 15px 16px;
