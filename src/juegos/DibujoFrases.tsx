@@ -43,10 +43,45 @@ function Album({ t, paginas, nombrePareja }: { t: Textos; paginas: Pagina[]; nom
   )
 }
 
-function Ronda({ t, vista, terminada, nombrePareja, ocupado, jugar }: PropsRonda) {
+/** Borrador del dibujo en este dispositivo, para no perderlo si se cierra la app antes de enviarlo. */
+function leerBorrador(clave: string): TrazoColor[] {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(clave) ?? '[]') as unknown
+    return Array.isArray(guardado) ? (guardado as TrazoColor[]) : []
+  } catch {
+    return []
+  }
+}
+
+function guardarBorrador(clave: string, trazos: TrazoColor[] | null): void {
+  try {
+    if (trazos && trazos.length > 0) localStorage.setItem(clave, JSON.stringify(trazos))
+    else localStorage.removeItem(clave)
+  } catch {
+    /* sin almacenamiento: el dibujo sigue en memoria */
+  }
+}
+
+// Cada ronda de la partida parte con la frase y la pizarra en blanco.
+function Ronda(props: PropsRonda) {
+  return <RondaDeAlbum key={(props.vista as Vista).ronda} {...props} />
+}
+
+function RondaDeAlbum({ t, rondaId, vista, terminada, nombrePareja, ocupado, jugar }: PropsRonda) {
   const v = vista as Vista
+  const claveBorrador = `najma.dibujo.${rondaId}.${v.ronda}`
   const [frase, setFrase] = useState('')
-  const [trazos, setTrazos] = useState<TrazoColor[]>([])
+  const [trazos, setTrazosEnMemoria] = useState<TrazoColor[]>(() => leerBorrador(claveBorrador))
+
+  function setTrazos(nuevos: TrazoColor[]) {
+    setTrazosEnMemoria(nuevos)
+    guardarBorrador(claveBorrador, nuevos)
+  }
+
+  function enviarDibujo() {
+    jugar({ accion: 'dibujo', trazos })
+    guardarBorrador(claveBorrador, null)
+  }
 
   function enviarFrase(e: FormEvent) {
     e.preventDefault()
@@ -106,7 +141,7 @@ function Ronda({ t, vista, terminada, nombrePareja, ocupado, jugar }: PropsRonda
             <h1 className="pregunta">{v.frase_a_dibujar}</h1>
           </div>
           <Pizarra t={t} trazos={trazos} alCambiar={setTrazos} />
-          <button type="button" disabled={ocupado || trazos.length === 0} onClick={() => jugar({ accion: 'dibujo', trazos })}>{t.dibujoEnviar}</button>
+          <button type="button" disabled={ocupado || trazos.length === 0} onClick={enviarDibujo}>{t.dibujoEnviar}</button>
         </>
       )}
 

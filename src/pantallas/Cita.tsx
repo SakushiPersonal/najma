@@ -110,6 +110,7 @@ export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir 
         <Juego.Ronda
           key={mostrada.id}
           t={t}
+          rondaId={mostrada.id}
           vista={mostrada.vista}
           terminada={mostrada.terminada}
           yo={yo}

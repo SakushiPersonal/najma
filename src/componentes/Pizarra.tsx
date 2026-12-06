@@ -10,9 +10,18 @@ const MAX_TRAZOS = 300
 const MAX_PUNTOS_TRAZO = 600
 const MAX_PUNTOS_TOTAL = 9000
 
-/** Paleta fija: el índice es lo que se guarda, así que el orden no debe cambiar. */
-const PALETA = ['#101329', '#c2452f', '#e08a1e', '#e6c229', '#2e9e6a', '#2f6fd0', '#8a4fd3', '#f3f1ff']
+/**
+ * Paleta fija: lo que se guarda es el índice, así que los colores existentes no
+ * se pueden reordenar ni quitar. Los nuevos se agregan al final (el servidor
+ * acepta hasta el índice 15).
+ */
+const PALETA = [
+  '#101329', '#c2452f', '#e08a1e', '#e6c229', '#2e9e6a', '#2f6fd0', '#8a4fd3', '#f3f1ff',
+  '#f6d2b8', '#d9a074', '#8d5a3b', '#ee7fb0',
+]
 const BORRADOR = 7
+/** Orden en que se muestran: tinta, tonos de piel, colores y, al final, el borrador. */
+const ORDEN_VISIBLE = [0, 10, 9, 8, 1, 11, 2, 3, 4, 5, 6, BORRADOR]
 // El servidor acepta hasta cuatro grosores; por ahora la pizarra ofrece tres.
 const GROSORES = [8, 18, 40]
 
@@ -97,14 +106,14 @@ export function Pizarra({ t, trazos, alCambiar }: Props) {
       </svg>
 
       <div className="paleta" role="group" aria-label={t.colores}>
-        {PALETA.map((hex, i) => (
+        {ORDEN_VISIBLE.map((i, posicion) => (
           <button
             type="button"
-            key={hex}
+            key={i}
             className="paleta__color"
-            aria-label={i === BORRADOR ? t.borrador : `${t.color} ${i + 1}`}
+            aria-label={i === BORRADOR ? t.borrador : `${t.color} ${posicion + 1}`}
             aria-pressed={color === i}
-            style={{ background: hex }}
+            style={{ background: PALETA[i] }}
             onClick={() => setColor(i)}
           >
             {i === BORRADOR && (

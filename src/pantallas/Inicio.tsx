@@ -6,13 +6,14 @@ import {
   ErrorCita,
   listarRecuerdos,
   meToca,
+  partidasAbiertas,
   registrarVista,
-  verCita,
   type Cita as DatosCita,
   type Recuerdo as DatosRecuerdo,
   type RondaNueva,
 } from '../lib/citas'
 import { fechaLocal, preguntaDeHoy, responderPregunta, type PreguntaHoy } from '../lib/dia'
+import { juegos } from '../juegos'
 import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
 import { escucharEspacio } from '../lib/tiempoReal'
@@ -26,7 +27,7 @@ type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; idi
 type Vista =
   | { tipo: 'cielo' }
   | { tipo: 'juegos' }
-  | { tipo: 'partida' }
+  | { tipo: 'partida'; id: string }
   | { tipo: 'pregunta'; ayer: boolean }
   | { tipo: 'recuerdo'; fecha: string }
 
@@ -48,7 +49,7 @@ function hora(momento: Date, zona?: string): string {
 export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const [vista, setVista] = useState<Vista>({ tipo: 'cielo' })
   const [recuerdos, setRecuerdos] = useState<DatosRecuerdo[]>([])
-  const [partida, setPartida] = useState<DatosCita | null>(null)
+  const [partidas, setPartidas] = useState<DatosCita[]>([])
   const [pregunta, setPregunta] = useState<PreguntaHoy | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,10 +72,11 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const actualizar = useCallback(() => {
     if (!completo) return
     listarRecuerdos().then(setRecuerdos, () => undefined)
-    verCita().then(setPartida, () => undefined)
+    partidasAbiertas().then(setPartidas, () => undefined)
     preguntaDeHoy().then(setPregunta, () => undefined)
   }, [completo])
 
+  const partida = vista.tipo === 'partida' ? partidas.find((p) => p.id === vista.id) : undefined
   const recuerdo = vista.tipo === 'recuerdo' ? recuerdos.find((r) => r.fecha === vista.fecha) : undefined
   const enCielo =
     vista.tipo === 'cielo' ||
@@ -100,16 +102,15 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     setOcupado(true)
     setError(null)
     try {
-      setPartida(await abrirCita([ronda]))
-      setVista({ tipo: 'partida' })
+      const nueva = await abrirCita([ronda])
+      if (!nueva) throw new ErrorCita('error')
+      setPartidas((actuales) => [...actuales, nueva])
+      setVista({ tipo: 'partida', id: nueva.id })
     } catch (e) {
       const codigoError = e instanceof ErrorCita ? e.codigo : 'error'
-      if (codigoError === 'cita_abierta') {
-        setError(t.citaYaAbierta)
-        setVista({ tipo: 'cielo' })
-      } else {
-        setError(codigoError === 'nivel_no_permitido' ? t.nivelNoPermitido : t.errorGenerico)
-      }
+      setError(
+        codigoError === 'nivel_no_permitido' ? t.nivelNoPermitido : codigoError === 'demasiadas_partidas' ? t.demasiadasPartidas : t.errorGenerico,
+      )
     } finally {
       setOcupado(false)
     }
@@ -121,8 +122,8 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     setVista({ tipo: 'recuerdo', fecha })
   }
 
-  async function alTerminarPartida(recuerdoId: string | null) {
-    setPartida(null)
+  async function alTerminarPartida(partidaId: string, recuerdoId: string | null) {
+    setPartidas((actuales) => actuales.filter((p) => p.id !== partidaId))
     if (!recuerdoId) {
       setVista({ tipo: 'cielo' })
       return
@@ -174,15 +175,16 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     setVista({ tipo: 'cielo' })
   }
 
-  if (vista.tipo === 'partida' && partida) {
+  if (partida) {
     return (
       <Cita
+        key={partida.id}
         t={t}
         inicial={partida}
         yo={yo}
         nombrePareja={nombrePareja}
         pulso={pulso}
-        alTerminar={(id) => void alTerminarPartida(id)}
+        alTerminar={(id) => void alTerminarPartida(partida.id, id)}
         alSalir={volverAlCielo}
       />
     )
@@ -256,15 +258,25 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
         </section>
       )}
 
-      {completo && partida && (
-        <section className="tarjeta">
-          <span className="etiqueta">{t.citaEnCurso}</span>
-          <h2>{meToca(partida) ? t.tuTurno : con(t.esperandoA, { nombre: nombrePareja })}</h2>
-          <button type="button" onClick={() => setVista({ tipo: 'partida' })}>{t.continuar}</button>
-        </section>
-      )}
+      {completo &&
+        partidas.map((p) => {
+          const turno = meToca(p)
+          return (
+            <section className="tarjeta" key={p.id}>
+              <div className="fila">
+                <div className="grupo" style={{ gap: 2 }}>
+                  <span className="etiqueta">{juegos[p.rondas[0]?.juego_id]?.nombre(t) ?? t.citaEnCurso}</span>
+                  <strong>{turno ? t.tuTurno : con(t.esperandoA, { nombre: nombrePareja })}</strong>
+                </div>
+                <button type="button" className={turno ? '' : 'secundario'} onClick={() => setVista({ tipo: 'partida', id: p.id })}>
+                  {turno ? t.continuar : t.ver}
+                </button>
+              </div>
+            </section>
+          )
+        })}
 
-      {completo && !partida && (
+      {completo && (
         <button type="button" className="secundario" onClick={() => setVista({ tipo: 'juegos' })}>{t.jugarJuntos}</button>
       )}
 

@@ -96,7 +96,9 @@ El cliente usa cuatro funciones:
 
 - `abrir_cita(p_rondas)` crea la cita a partir de una lista de 1 a 4 rondas, cada una con su juego
   y su configuración opcional: `[{"juego": "verdad_reto", "config": {"nivel": 2}}]`.
-- `ver_cita(p_cita)` devuelve la cita como la puede ver quien pregunta. Sin argumento, la cita abierta.
+- `ver_cita(p_cita)` devuelve una partida como la puede ver quien pregunta.
+- `partidas_abiertas()` devuelve todas las partidas sin terminar del espacio. Puede haber varias a
+  la vez (hasta seis); el inicio las lista como pendientes.
 - `jugar_turno(p_ronda, p_turno)` aplica un turno. Al terminar la última ronda la cita se cierra sola.
 - `cerrar_cita(p_cita)` guarda lo jugado hasta ahí; si no se jugó nada, cancela la cita.
 

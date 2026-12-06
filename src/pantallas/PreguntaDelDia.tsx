@@ -39,7 +39,7 @@ export function PreguntaDelDia({ t, fecha, vista, completa, yo, nombrePareja, id
         <button type="button" className="texto" onClick={alVolver}>{t.volver}</button>
         <span className="chico suave">{fechaLarga(fecha, idioma)}</span>
       </div>
-      <Ronda t={t} vista={vista} terminada={completa} yo={yo} nombrePareja={nombrePareja} ocupado={ocupado} jugar={(turno) => void jugar(turno)} />
+      <Ronda t={t} rondaId={fecha} vista={vista} terminada={completa} yo={yo} nombrePareja={nombrePareja} ocupado={ocupado} jugar={(turno) => void jugar(turno)} />
       {error && <p className="error" role="alert">{t.errorGenerico}</p>}
     </main>
   )

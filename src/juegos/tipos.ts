@@ -4,6 +4,8 @@ import type { Textos } from '../i18n'
 /** Lo que recibe la pantalla de una ronda, esté en curso o ya terminada. */
 export type PropsRonda = {
   t: Textos
+  /** Identificador estable de la ronda; sirve para guardar borradores en el dispositivo. */
+  rondaId: string
   vista: Record<string, unknown>
   terminada: boolean
   yo: string

@@ -56,6 +56,13 @@ export const jugarTurno = (ronda: string, turno: Record<string, unknown>) =>
   llamar('jugar_turno', { p_ronda: ronda, p_turno: turno })
 export const cerrarCita = (id: string) => llamar('cerrar_cita', { p_cita: id })
 
+/** Todas las partidas abiertas del espacio, de la más antigua a la más nueva. */
+export async function partidasAbiertas(): Promise<Cita[]> {
+  const { data, error } = await supabase.rpc('partidas_abiertas')
+  if (error) throw new ErrorCita('error')
+  return (data as Cita[] | null) ?? []
+}
+
 export async function listarRecuerdos(): Promise<Recuerdo[]> {
   const { data, error } = await supabase
     .from('recuerdos')
