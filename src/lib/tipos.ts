@@ -6,6 +6,8 @@ export type Perfil = {
   fecha_nacimiento: string | null
   sexo: Sexo | null
   configurado_en: string | null
+  /** Ruta de la foto dentro del bucket de avatares. */
+  avatar: string | null
 }
 
 export type Sexo = 'mujer' | 'hombre' | 'otro' | 'prefiero_no_decir'
@@ -23,5 +25,5 @@ export type Espacio = {
 
 export type Miembro = {
   perfil_id: string
-  perfiles: Pick<Perfil, 'id' | 'nombre' | 'zona_horaria' | 'fecha_nacimiento'> | null
+  perfiles: Pick<Perfil, 'id' | 'nombre' | 'zona_horaria' | 'fecha_nacimiento' | 'avatar'> | null
 }

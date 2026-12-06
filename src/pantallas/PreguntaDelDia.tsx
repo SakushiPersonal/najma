@@ -5,27 +5,29 @@ import { fechaLarga } from '../lib/citas'
 
 type Props = {
   t: Textos
+  /** Qué actividad diaria se muestra. */
+  juego: 'pregunta_dia' | 'quiz_dia'
   fecha: string
   vista: Record<string, unknown>
   completa: boolean
   yo: string
   nombrePareja: string
   idioma: string
-  alResponder: (texto: string) => Promise<void>
+  alResponder: (turno: Record<string, unknown>) => Promise<void>
   alVolver: () => void
 }
 
-/** La pregunta del día, o la que quedó pendiente de ayer. */
-export function PreguntaDelDia({ t, fecha, vista, completa, yo, nombrePareja, idioma, alResponder, alVolver }: Props) {
+/** La pregunta o el quiz del día, o lo que quedó pendiente de ayer. */
+export function PreguntaDelDia({ t, juego, fecha, vista, completa, yo, nombrePareja, idioma, alResponder, alVolver }: Props) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(false)
-  const Ronda = juegos.pregunta_dia.Ronda
+  const Ronda = juegos[juego].Ronda
 
   async function jugar(turno: Record<string, unknown>) {
     setOcupado(true)
     setError(false)
     try {
-      await alResponder(String(turno.texto ?? ''))
+      await alResponder(turno)
     } catch {
       setError(true)
     } finally {

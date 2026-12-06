@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Cielo } from '../componentes/Cielo'
+import { MenuPerfil } from '../componentes/MenuPerfil'
 import { con, type Textos } from '../i18n'
 import {
   abrirCita,
@@ -12,7 +13,7 @@ import {
   type Recuerdo as DatosRecuerdo,
   type RondaNueva,
 } from '../lib/citas'
-import { fechaLocal, preguntaDeHoy, responderPregunta, type PreguntaHoy } from '../lib/dia'
+import { fechaLocal, preguntaDeHoy, responderPregunta, responderQuiz, type PreguntaHoy } from '../lib/dia'
 import { juegos } from '../juegos'
 import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
@@ -31,6 +32,7 @@ type Vista =
   | { tipo: 'ajustes' }
   | { tipo: 'partida'; id: string }
   | { tipo: 'pregunta'; ayer: boolean }
+  | { tipo: 'quiz'; ayer: boolean }
   | { tipo: 'recuerdo'; fecha: string }
 
 function esAdulto(nacimiento: string | null | undefined): boolean {
@@ -84,7 +86,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     vista.tipo === 'cielo' ||
     (vista.tipo === 'partida' && !partida) ||
     (vista.tipo === 'recuerdo' && !recuerdo) ||
-    (vista.tipo === 'pregunta' && !pregunta)
+    ((vista.tipo === 'pregunta' || vista.tipo === 'quiz') && !pregunta)
 
   // Tiempo real: el servidor avisa de cada cambio en el espacio.
   useEffect(() => {
@@ -141,6 +143,13 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     setPregunta(nueva)
     // Si con esta respuesta quedaron las dos, se muestra el recuerdo de ese día.
     const completaAhora = ayer ? nueva?.pendiente == null : nueva?.completa === true
+    if (completaAhora) await abrirDia(fecha)
+  }
+
+  async function responderElQuiz(respuestas: number[], fecha: string, ayer: boolean) {
+    const nueva = await responderQuiz(respuestas, ayer ? fecha : undefined)
+    setPregunta(nueva)
+    const completaAhora = ayer ? nueva?.quiz.pendiente == null : nueva?.quiz.completa === true
     if (completaAhora) await abrirDia(fecha)
   }
 
@@ -203,13 +212,34 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
       <PreguntaDelDia
         key={fecha}
         t={t}
+        juego="pregunta_dia"
         fecha={fecha}
         vista={deAyer ? pregunta.pendiente!.vista : pregunta.vista}
         completa={deAyer ? false : pregunta.completa}
         yo={yo}
         nombrePareja={nombrePareja}
         idioma={idioma}
-        alResponder={(texto) => responder(texto, fecha, deAyer)}
+        alResponder={(turno) => responder(String(turno.texto ?? ''), fecha, deAyer)}
+        alVolver={volverAlCielo}
+      />
+    )
+  }
+
+  if (vista.tipo === 'quiz' && pregunta) {
+    const deAyer = vista.ayer && pregunta.quiz.pendiente != null
+    const fecha = deAyer ? pregunta.quiz.pendiente!.fecha : pregunta.fecha
+    return (
+      <PreguntaDelDia
+        key={`quiz-${fecha}`}
+        t={t}
+        juego="quiz_dia"
+        fecha={fecha}
+        vista={deAyer ? pregunta.quiz.pendiente!.vista : pregunta.quiz.vista}
+        completa={deAyer ? false : pregunta.quiz.completa}
+        yo={yo}
+        nombrePareja={nombrePareja}
+        idioma={idioma}
+        alResponder={(turno) => responderElQuiz(turno.respuestas as number[], fecha, deAyer)}
         alVolver={volverAlCielo}
       />
     )
@@ -221,6 +251,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
         t={t}
         yo={yo}
         nombre={mio?.nombre ?? ''}
+        avatar={mio?.avatar ?? null}
         idioma={idioma}
         espacio={espacio}
         alGuardar={() => {
@@ -247,6 +278,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   }
 
   const vistaPregunta = pregunta?.vista as { pregunta?: string; me_toca?: boolean } | undefined
+  const vistaQuiz = pregunta?.quiz?.vista as { preguntas?: unknown[]; me_toca?: boolean } | undefined
 
   return (
     <main className="pantalla">
@@ -255,13 +287,13 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
           <span className="etiqueta">{t.lema}</span>
           <h1>{t.marca}</h1>
         </div>
-        {completo && (
-          <div className="grupo chico suave" style={{ textAlign: 'end', gap: 2 }}>
-            <span>{mio?.nombre ?? '·'} {hora(ahora, mio?.zona_horaria)}</span>
-            <span>{pareja?.nombre ?? '·'} {hora(ahora, pareja?.zona_horaria)}</span>
-          </div>
-        )}
+        <MenuPerfil t={t} yo={mio} pareja={completo ? pareja : undefined} alConfigurar={() => setVista({ tipo: 'ajustes' })} alSalir={() => void supabase.auth.signOut()} />
       </div>
+      {completo && (
+        <p className="chico suave" style={{ margin: 0 }}>
+          {mio?.nombre ?? '·'} {hora(ahora, mio?.zona_horaria)} · {pareja?.nombre ?? '·'} {hora(ahora, pareja?.zona_horaria)}
+        </p>
+      )}
 
       <Cielo t={t} recuerdos={recuerdos} semilla={espacio.semilla} hoy={hoy} idioma={idioma} alAbrir={abrirRecuerdo} />
 
@@ -276,6 +308,28 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
           ) : (
             <p className="aviso" role="status">{con(t.esperandoA, { nombre: nombrePareja })}</p>
           )}
+        </section>
+      )}
+
+      {completo && pregunta?.quiz && vistaQuiz && (
+        <section className="tarjeta">
+          <span className="etiqueta">{t.quizHoy}</span>
+          <p className="chico suave" style={{ margin: 0 }}>{con(t.quizHoyTexto, { n: String(vistaQuiz.preguntas?.length ?? 5) })}</p>
+          {pregunta.quiz.completa ? (
+            <button type="button" className="secundario" onClick={() => void abrirDia(pregunta.fecha)}>{t.verResultado}</button>
+          ) : vistaQuiz.me_toca ? (
+            <button type="button" onClick={() => setVista({ tipo: 'quiz', ayer: false })}>{t.responder}</button>
+          ) : (
+            <p className="aviso" role="status">{con(t.esperandoA, { nombre: nombrePareja })}</p>
+          )}
+        </section>
+      )}
+
+      {completo && pregunta?.quiz?.pendiente && (
+        <section className="tarjeta">
+          <span className="etiqueta">{t.quizAyer}</span>
+          <p className="chico">{con(t.parejaYaRespondio, { nombre: nombrePareja })}</p>
+          <button type="button" className="secundario" onClick={() => setVista({ tipo: 'quiz', ayer: true })}>{t.responderAyer}</button>
         </section>
       )}
 
@@ -337,7 +391,6 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
           {con(t.cambiaDia, { hora: hora(new Date(pregunta.cambia_en)) })}
         </p>
       )}
-      <button type="button" className="texto" onClick={() => setVista({ tipo: 'ajustes' })}>{t.ajustes}</button>
     </main>
   )
 }

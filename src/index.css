@@ -310,3 +310,26 @@ button.chip { padding: 8px 12px; min-block-size: 0; border-radius: 999px; backgr
 .destacable--activo > section, .destacable--activo > .tarjeta { outline: 2px solid var(--estrella); outline-offset: 2px; }
 button.destacar { align-self: flex-end; padding: 6px 12px; min-block-size: 36px; border-radius: 999px; background: none; border: 1px solid var(--borde); color: var(--texto-suave); font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 button.destacar[aria-pressed='true'] { border-color: var(--estrella); color: var(--estrella); }
+
+.avatar { flex: none; inline-size: 40px; block-size: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--superficie-alta); border: 1px solid var(--borde); color: var(--texto); font-weight: 700; text-transform: uppercase; }
+.avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.avatar--chico { inline-size: 28px; block-size: 28px; font-size: 0.75rem; }
+.avatar--grande { inline-size: 88px; block-size: 88px; font-size: 2rem; }
+.perfil { position: relative; display: flex; align-items: center; }
+.perfil > .avatar--chico { margin-inline-end: -8px; }
+button.perfil__boton { padding: 0; min-block-size: 44px; inline-size: 44px; block-size: 44px; border-radius: 50%; background: none; display: grid; place-items: center; }
+button.perfil__boton[aria-expanded='true'] .avatar { border-color: var(--acento); }
+.perfil__menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 5; min-inline-size: 200px; padding: 6px; border-radius: 14px; background: var(--superficie-alta); border: 1px solid var(--borde); box-shadow: 0 12px 30px rgb(0 0 0 / 0.45); display: flex; flex-direction: column; }
+.perfil__nombre { padding: 8px 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-block-end: 1px solid var(--borde); margin-block-end: 4px; }
+.perfil__menu button { background: none; color: var(--texto); font-weight: 500; text-align: start; padding: 10px 12px; border-radius: 10px; }
+.perfil__menu button:hover, .perfil__menu button:focus-visible { background: var(--superficie); }
+.foto { display: flex; align-items: center; gap: 16px; }
+.foto__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.eleccion { padding: 10px; border-radius: 12px; border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 4px; text-align: center; color: var(--texto-suave); }
+.eleccion--elegida { color: var(--texto); background: var(--fondo); }
+.eleccion--ambos { border-color: #8fe0b0; }
+.eleccion__quien { font-size: 0.75rem; min-block-size: 1.1em; color: var(--estrella); }
+.solo-lectores { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+label.boton { display: inline-flex; align-items: center; justify-content: center; position: relative; padding: 10px 14px; min-block-size: 44px; border-radius: 14px; background: var(--superficie-alta); color: var(--texto); font-weight: 600; cursor: pointer; }
+label.boton:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
+label.boton--ocupado { opacity: 0.55; cursor: default; }

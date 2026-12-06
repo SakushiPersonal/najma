@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Avatar } from '../componentes/Avatar'
 import { con, type Textos } from '../i18n'
+import { quitarAvatar, subirAvatar } from '../lib/avatar'
 import { supabase } from '../lib/supabase'
 import type { Espacio } from '../lib/tipos'
 
@@ -7,6 +9,7 @@ type Props = {
   t: Textos
   yo: string
   nombre: string
+  avatar: string | null
   idioma: string
   espacio: Espacio
   /** Los datos cambiaron: hay que volver a leerlos. */
@@ -16,11 +19,38 @@ type Props = {
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
-export function Ajustes({ t, yo, nombre, idioma, espacio, alGuardar, alVolver }: Props) {
+export function Ajustes({ t, yo, nombre, avatar, idioma, espacio, alGuardar, alVolver }: Props) {
   const [miNombre, setMiNombre] = useState(nombre)
   const [miIdioma, setMiIdioma] = useState(idioma)
   const [hora, setHora] = useState(espacio.cambio_dia_hora)
   const [estado, setEstado] = useState<'listo' | 'guardando' | 'guardado' | 'error'>('listo')
+
+  const [foto, setFoto] = useState<'lista' | 'subiendo' | 'error'>('lista')
+
+  async function cambiarFoto(e: ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    setFoto('subiendo')
+    try {
+      await subirAvatar(yo, archivo, avatar)
+      setFoto('lista')
+      alGuardar()
+    } catch {
+      setFoto('error')
+    }
+  }
+
+  async function quitarFoto() {
+    setFoto('subiendo')
+    try {
+      await quitarAvatar(yo, avatar)
+      setFoto('lista')
+      alGuardar()
+    } catch {
+      setFoto('error')
+    }
+  }
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -39,6 +69,21 @@ export function Ajustes({ t, yo, nombre, idioma, espacio, alGuardar, alVolver }:
     <main className="pantalla">
       <button type="button" className="texto" style={{ alignSelf: 'flex-start' }} onClick={alVolver}>{t.volver}</button>
       <h1>{t.ajustes}</h1>
+
+      <section className="tarjeta">
+        <span className="etiqueta">{t.fotoPerfil}</span>
+        <div className="foto">
+          <Avatar nombre={nombre} ruta={avatar} tamano="grande" />
+          <div className="foto__acciones">
+            <label className={`boton secundario${foto === 'subiendo' ? ' boton--ocupado' : ''}`}>
+              {avatar ? t.cambiarFoto : t.subirFoto}
+              <input type="file" accept="image/*" className="solo-lectores" disabled={foto === 'subiendo'} onChange={(e) => void cambiarFoto(e)} />
+            </label>
+            {avatar && <button type="button" className="texto" disabled={foto === 'subiendo'} onClick={() => void quitarFoto()}>{t.quitarFoto}</button>}
+          </div>
+        </div>
+        {foto === 'error' && <p className="error" role="alert">{t.fotoError}</p>}
+      </section>
 
       <form className="tarjeta" onSubmit={guardar}>
         <div className="grupo">
@@ -69,7 +114,6 @@ export function Ajustes({ t, yo, nombre, idioma, espacio, alGuardar, alVolver }:
         {estado === 'error' && <p className="error" role="alert">{t.errorGenerico}</p>}
       </form>
 
-      <button type="button" className="texto empuja" onClick={() => void supabase.auth.signOut()}>{t.salir}</button>
     </main>
   )
 }
