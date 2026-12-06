@@ -21,5 +21,5 @@ export type Espacio = {
 
 export type Miembro = {
   perfil_id: string
-  perfiles: Pick<Perfil, 'id' | 'nombre' | 'zona_horaria'> | null
+  perfiles: Pick<Perfil, 'id' | 'nombre' | 'zona_horaria' | 'fecha_nacimiento'> | null
 }

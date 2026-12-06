@@ -49,7 +49,8 @@ async function llamar(funcion: string, args?: Record<string, unknown>): Promise<
 
 /** Sin id devuelve la cita abierta del espacio, si hay. */
 export const verCita = (id?: string) => llamar('ver_cita', id ? { p_cita: id } : undefined)
-export const abrirCita = (juegos: string[]) => llamar('abrir_cita', { p_juegos: juegos })
+export type RondaNueva = { juego: string; config?: Record<string, unknown> }
+export const abrirCita = (rondas: RondaNueva[]) => llamar('abrir_cita', { p_rondas: rondas })
 export const jugarTurno = (ronda: string, turno: Record<string, unknown>) =>
   llamar('jugar_turno', { p_ronda: ronda, p_turno: turno })
 export const cerrarCita = (id: string) => llamar('cerrar_cita', { p_cita: id })

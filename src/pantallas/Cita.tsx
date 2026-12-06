@@ -6,19 +6,25 @@ import { cerrarCita, ErrorCita, fechaLarga, jugarTurno, rondaActual, verCita, ty
 type Props = {
   t: Textos
   inicial: DatosCita
+  yo: string
   nombrePareja: string
   idioma: string
+  /** Cambia cada vez que el servidor avisa de un cambio en el espacio. */
+  pulso: number
   /** La cita terminó o se canceló. Recibe el recuerdo creado, si lo hubo. */
   alTerminar: (recuerdoId: string | null) => void
   alSalir: () => void
 }
 
-export function Cita({ t, inicial, nombrePareja, idioma, alTerminar, alSalir }: Props) {
+export function Cita({ t, inicial, yo, nombrePareja, idioma, pulso, alTerminar, alSalir }: Props) {
   const [cita, setCita] = useState(inicial)
+  // Ronda que se está mirando. Nulo significa la ronda en curso.
+  const [verId, setVerId] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(false)
   const [armado, setArmado] = useState(false)
   const actual = rondaActual(cita)
+  const mostrada = cita.rondas.find((r) => r.id === verId) ?? actual
   const hechas = cita.rondas.filter((r) => r.terminada).length
 
   function recibir(nueva: DatosCita | null) {
@@ -27,24 +33,29 @@ export function Cita({ t, inicial, nombrePareja, idioma, alTerminar, alSalir }: 
     else setCita(nueva)
   }
 
-  // Mientras la cita está abierta, se consulta cada pocos segundos si la pareja jugó.
-  // Se lee al entrar, por si cambió mientras se miraba el cielo.
+  // Se lee al entrar, cuando el servidor avisa de un cambio y, por si el aviso
+  // no llega, cada cierto tiempo.
   useEffect(() => {
     const consultar = () => {
       verCita(cita.id).then(recibir, () => undefined)
     }
     consultar()
-    const id = window.setInterval(consultar, 6000)
+    const id = window.setInterval(consultar, 15000)
     return () => window.clearInterval(id)
-    // El intervalo depende solo de qué cita está abierta.
+    // Depende solo de qué cita está abierta y de los avisos del servidor.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [cita.id])
+  }, [cita.id, pulso])
 
-  async function ejecutar(accion: () => Promise<DatosCita | null>) {
+  async function ejecutar(accion: () => Promise<DatosCita | null>, rondaJugada?: string) {
     setOcupado(true)
     setError(false)
     try {
-      recibir(await accion())
+      const nueva = await accion()
+      // Si mi turno cerró la ronda, me quedo viéndola para leer el resultado.
+      if (rondaJugada && nueva?.estado !== 'cerrada' && nueva?.rondas.find((r) => r.id === rondaJugada)?.terminada) {
+        setVerId(rondaJugada)
+      }
+      recibir(nueva)
     } catch (e) {
       // Si la cita cambió por detrás (la pareja la cerró), se vuelve a leer.
       if (e instanceof ErrorCita && e.codigo !== 'error') recibir(await verCita(cita.id).catch(() => cita))
@@ -62,7 +73,7 @@ export function Cita({ t, inicial, nombrePareja, idioma, alTerminar, alSalir }: 
     void ejecutar(() => cerrarCita(cita.id))
   }
 
-  const Juego = actual ? juegos[actual.juego_id] : undefined
+  const Juego = mostrada ? juegos[mostrada.juego_id] : undefined
 
   return (
     <main className="pantalla">
@@ -72,27 +83,43 @@ export function Cita({ t, inicial, nombrePareja, idioma, alTerminar, alSalir }: 
       </div>
 
       <div className="grupo">
-        <div className="progreso" aria-hidden="true">
+        <div className="progreso">
           {cita.rondas.map((r) => (
-            <span key={r.id} className={r.terminada ? 'hecha' : r.actual ? 'actual' : ''} />
+            <button
+              type="button"
+              key={r.id}
+              disabled={!r.terminada && !r.actual}
+              aria-label={`${con(t.rondaDe, { n: String(r.orden), total: String(cita.rondas.length) })}: ${juegos[r.juego_id]?.nombre(t) ?? ''}`}
+              aria-current={r.id === mostrada?.id ? 'step' : undefined}
+              onClick={() => setVerId(r.actual ? null : r.id)}
+            >
+              <span className={r.terminada ? 'hecha' : r.actual ? 'actual' : ''} />
+            </button>
           ))}
         </div>
-        {actual && (
+        {mostrada && (
           <span className="suave chico">
-            {con(t.rondaDe, { n: String(actual.orden), total: String(cita.rondas.length) })}
+            {con(t.rondaDe, { n: String(mostrada.orden), total: String(cita.rondas.length) })}
+            {mostrada.terminada ? ` · ${t.rondaLista}` : ''}
           </span>
         )}
       </div>
 
-      {actual?.vista && Juego && (
+      {mostrada?.vista && Juego && (
         <Juego.Ronda
-          key={actual.id}
+          key={mostrada.id}
           t={t}
-          vista={actual.vista}
+          vista={mostrada.vista}
+          terminada={mostrada.terminada}
+          yo={yo}
           nombrePareja={nombrePareja}
           ocupado={ocupado}
-          jugar={(turno) => void ejecutar(() => jugarTurno(actual.id, turno))}
+          jugar={(turno) => void ejecutar(() => jugarTurno(mostrada.id, turno), mostrada.id)}
         />
+      )}
+
+      {mostrada?.terminada && actual && (
+        <button type="button" onClick={() => setVerId(null)}>{t.siguienteRonda}</button>
       )}
 
       {error && <p className="error" role="alert">{t.errorGenerico}</p>}

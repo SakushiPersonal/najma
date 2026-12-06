@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Cielo } from '../componentes/Cielo'
 import { con, type Textos } from '../i18n'
-import { rondasPorDefecto } from '../juegos'
 import {
   abrirCita,
   ErrorCita,
@@ -11,15 +10,25 @@ import {
   verCita,
   type Cita as DatosCita,
   type Recuerdo as DatosRecuerdo,
+  type RondaNueva,
 } from '../lib/citas'
 import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
+import { escucharEspacio } from '../lib/tiempoReal'
 import type { Espacio, Miembro } from '../lib/tipos'
+import { ArmarCita } from './ArmarCita'
 import { Cita } from './Cita'
 import { Recuerdo } from './Recuerdo'
 
 type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; idioma: string; alCambiar: () => void }
-type Vista = { tipo: 'cielo' } | { tipo: 'cita' } | { tipo: 'recuerdo'; id: string }
+type Vista = { tipo: 'cielo' } | { tipo: 'armar' } | { tipo: 'cita' } | { tipo: 'recuerdo'; id: string }
+
+function esAdulto(nacimiento: string | null | undefined): boolean {
+  if (!nacimiento) return false
+  const limite = new Date()
+  limite.setFullYear(limite.getFullYear() - 18)
+  return new Date(`${nacimiento}T00:00:00`) <= limite
+}
 
 function hora(zona: string | undefined): string {
   try {
@@ -36,6 +45,8 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  // Sube cada vez que el servidor avisa de un cambio en el espacio.
+  const [pulso, setPulso] = useState(0)
   // La hora de carga basta para saber si el código venció; la pantalla se recarga sola mientras espera.
   const [ahora] = useState(() => Date.now())
 
@@ -43,6 +54,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const pareja = miembros.find((m) => m.perfil_id !== yo)?.perfiles
   const mio = miembros.find((m) => m.perfil_id === yo)?.perfiles
   const nombrePareja = pareja?.nombre ?? t.tuPareja
+  const adultos = esAdulto(mio?.fecha_nacimiento) && esAdulto(pareja?.fecha_nacimiento)
   const codigo = espacio.codigo_invitacion
   const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora)
   const enlace = codigo ? enlaceInvitacion(codigo) : ''
@@ -55,26 +67,35 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
 
   // En el cielo se revisa cada tanto si la pareja abrió una cita o jugó su turno.
   const recuerdo = vista.tipo === 'recuerdo' ? recuerdos.find((r) => r.id === vista.id) : undefined
-  const enCielo = !(vista.tipo === 'cita' && cita) && !recuerdo
+  const enCielo = vista.tipo === 'cielo' || (vista.tipo === 'cita' && !cita) || (vista.tipo === 'recuerdo' && !recuerdo)
+
+  // Tiempo real: el servidor avisa de cada cambio en el espacio.
+  useEffect(() => {
+    if (!completo) return
+    return escucharEspacio(espacio.id, () => setPulso((n) => n + 1))
+  }, [completo, espacio.id])
+
+  // En el cielo se vuelve a leer con cada aviso y, por si el aviso no llega, cada cierto tiempo.
   useEffect(() => {
     if (!enCielo) return
     actualizar()
-    const id = window.setInterval(actualizar, 10000)
+    const id = window.setInterval(actualizar, 20000)
     return () => window.clearInterval(id)
-  }, [enCielo, actualizar])
+  }, [enCielo, actualizar, pulso])
 
-  async function empezar() {
+  async function empezar(rondas: RondaNueva[]) {
     setOcupado(true)
     setError(null)
     try {
-      setCita(await abrirCita(rondasPorDefecto))
+      setCita(await abrirCita(rondas))
       setVista({ tipo: 'cita' })
     } catch (e) {
-      if (e instanceof ErrorCita && e.codigo === 'cita_abierta') {
+      const codigo = e instanceof ErrorCita ? e.codigo : 'error'
+      if (codigo === 'cita_abierta') {
         setError(t.citaYaAbierta)
-        actualizar()
+        setVista({ tipo: 'cielo' })
       } else {
-        setError(t.errorGenerico)
+        setError(codigo === 'nivel_no_permitido' ? t.nivelNoPermitido : t.errorGenerico)
       }
     } finally {
       setOcupado(false)
@@ -124,10 +145,28 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
       <Cita
         t={t}
         inicial={cita}
+        yo={yo}
         nombrePareja={nombrePareja}
         idioma={idioma}
+        pulso={pulso}
         alTerminar={(id) => void alTerminarCita(id)}
         alSalir={() => setVista({ tipo: 'cielo' })}
+      />
+    )
+  }
+
+  if (vista.tipo === 'armar') {
+    return (
+      <ArmarCita
+        t={t}
+        adultos={adultos}
+        ocupado={ocupado}
+        error={error}
+        alComenzar={(rondas) => void empezar(rondas)}
+        alVolver={() => {
+          setError(null)
+          setVista({ tipo: 'cielo' })
+        }}
       />
     )
   }
@@ -171,10 +210,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
       )}
 
       {completo && !cita && (
-        <section className="tarjeta">
-          <button type="button" onClick={() => void empezar()} disabled={ocupado}>{t.empezarCita}</button>
-          <p className="suave chico">{t.unaRonda}</p>
-        </section>
+        <button type="button" onClick={() => setVista({ tipo: 'armar' })}>{t.empezarCita}</button>
       )}
 
       {!completo && (

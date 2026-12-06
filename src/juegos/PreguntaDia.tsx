@@ -11,7 +11,7 @@ type Vista = {
   respuesta_pareja: string | null
 }
 
-function Ronda({ t, vista, nombrePareja, ocupado, jugar }: PropsRonda) {
+function Ronda({ t, vista, terminada, nombrePareja, ocupado, jugar }: PropsRonda) {
   const v = vista as Vista
   const [texto, setTexto] = useState('')
 
@@ -43,7 +43,14 @@ function Ronda({ t, vista, nombrePareja, ocupado, jugar }: PropsRonda) {
             <span className="etiqueta">{t.tu}</span>
             <p className="respuesta">{v.mi_respuesta}</p>
           </section>
-          <p className="aviso" role="status">{con(t.esperandoRespuesta, { nombre: nombrePareja })}</p>
+          {terminada && v.respuesta_pareja != null ? (
+            <section className="tarjeta invitacion">
+              <span className="etiqueta">{nombrePareja}</span>
+              <p className="respuesta">{v.respuesta_pareja}</p>
+            </section>
+          ) : (
+            <p className="aviso" role="status">{con(t.esperandoRespuesta, { nombre: nombrePareja })}</p>
+          )}
         </>
       )}
     </>
@@ -81,6 +88,7 @@ function Resumen({ t, resumen, yo, nombrePareja, idioma }: PropsResumen) {
 export const preguntaDia: Juego = {
   id: 'pregunta_dia',
   nombre: (t) => t.juegoPreguntaDia,
+  descripcion: (t) => t.descPreguntaDia,
   Ronda,
   Resumen,
 }

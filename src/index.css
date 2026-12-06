@@ -212,3 +212,66 @@ h2.pregunta { font-size: 1.15rem; }
 .cielo__pie { position: absolute; inset-inline-start: 14px; inset-block-end: 10px; }
 .estrella { cursor: pointer; }
 .estrella:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Juegos */
+.lienzo {
+  inline-size: 100%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 16px;
+  background: #f3f1ff;
+}
+.lienzo--editable { touch-action: none; cursor: crosshair; }
+
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+button.opcion {
+  padding: 12px 8px;
+  background: var(--fondo);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  font-weight: 500;
+}
+button.opcion[aria-pressed='true'] { background: var(--acento); color: var(--fondo); border-color: var(--acento); font-weight: 700; }
+
+button.juego {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid transparent;
+  text-align: start;
+  font-weight: 400;
+}
+button.juego[aria-pressed='true'] { border-color: var(--acento); background: var(--superficie-alta); }
+.juego__orden {
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+  font-weight: 700;
+  color: var(--estrella);
+}
+button.juego[aria-pressed='true'] .juego__orden { border-color: var(--estrella); }
+
+.progreso button {
+  padding: 0;
+  min-block-size: 0;
+  block-size: 24px;
+  background: none;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+}
+.progreso button span { inline-size: 100%; }
+.progreso button:disabled { opacity: 1; cursor: default; }
+
+.marcador { font-size: 1.5rem; font-weight: 700; color: var(--estrella); }
+.bien { color: #8fe0b0; }
+.mal { color: var(--error); }

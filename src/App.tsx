@@ -42,7 +42,7 @@ async function cargarDatos(usuarioId: string): Promise<Datos> {
 
   const { data: miembros } = await supabase
     .from('miembros')
-    .select('perfil_id, perfiles (id, nombre, zona_horaria)')
+    .select('perfil_id, perfiles (id, nombre, zona_horaria, fecha_nacimiento)')
     .eq('espacio_id', espacio.id)
     .returns<Miembro[]>()
 

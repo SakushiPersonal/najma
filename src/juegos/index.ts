@@ -1,10 +1,11 @@
+import { dibujoMedias } from './DibujoMedias'
 import { preguntaDia } from './PreguntaDia'
+import { quiz } from './Quiz'
 import type { Juego } from './tipos'
+import { verdadReto } from './VerdadReto'
 
-/** Registro de juegos disponibles en el cliente, por id. */
-export const juegos: Record<string, Juego> = {
-  [preguntaDia.id]: preguntaDia,
-}
+/** Juegos disponibles, en el orden en que se ofrecen al armar una cita. */
+export const listaJuegos: Juego[] = [preguntaDia, verdadReto, dibujoMedias, quiz]
 
-/** Rondas que se abren al empezar una cita mientras no exista la pantalla para armarla. */
-export const rondasPorDefecto = [preguntaDia.id]
+/** Registro por id. */
+export const juegos: Record<string, Juego> = Object.fromEntries(listaJuegos.map((j) => [j.id, j]))
