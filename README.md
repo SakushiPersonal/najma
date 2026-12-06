@@ -13,8 +13,8 @@ pareja completa (la pregunta del día o una partida) y va sumando lo que hagan. 
 un mes forman una constelación con forma propia para cada pareja. La pregunta del día vive en el
 inicio; en la sección de juegos están verdad o reto (por turnos, con calificaciones y desglose),
 frases dibujadas (cada uno dibuja la frase del otro, con pizarra de colores) y el quiz de
-conocerse. Faltan las preguntas de formatos variados, el botón de momento, la configuración y
-el modo sin conexión.
+conocerse, además de afinidad (preguntas de formatos variados). Cada actividad se puede destacar
+como momento, hay una pantalla de ajustes y los turnos escritos sin conexión se reintentan solos.
 
 ## Stack
 
