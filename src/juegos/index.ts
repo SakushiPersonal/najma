@@ -1,11 +1,17 @@
+import { dibujoFrases } from './DibujoFrases'
 import { dibujoMedias } from './DibujoMedias'
 import { preguntaDia } from './PreguntaDia'
 import { quiz } from './Quiz'
 import type { Juego } from './tipos'
 import { verdadReto } from './VerdadReto'
 
-/** Juegos disponibles, en el orden en que se ofrecen al armar una cita. */
-export const listaJuegos: Juego[] = [preguntaDia, verdadReto, dibujoMedias, quiz]
+/** Juegos que se ofrecen en la sección de juegos, en orden. La pregunta del día vive en el inicio. */
+export const listaJuegos: Juego[] = [verdadReto, dibujoFrases, quiz]
 
-/** Registro por id. */
-export const juegos: Record<string, Juego> = Object.fromEntries(listaJuegos.map((j) => [j.id, j]))
+/**
+ * Registro por id. Incluye juegos que ya no se ofrecen (dibujo a medias) para
+ * que los recuerdos antiguos se sigan viendo.
+ */
+export const juegos: Record<string, Juego> = Object.fromEntries(
+  [preguntaDia, ...listaJuegos, dibujoMedias].map((j) => [j.id, j]),
+)

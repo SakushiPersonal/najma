@@ -13,18 +13,19 @@ type Props = {
   alVolver: () => void
 }
 
-// La pregunta del día vive en el inicio; aquí van los juegos que se eligen.
-const disponibles = listaJuegos.filter((j) => j.id !== 'pregunta_dia')
 
 export function Juegos({ t, adultos, ocupado, error, alJugar, alVolver }: Props) {
   const [elegido, setElegido] = useState<string | null>(null)
   const [nivel, setNivel] = useState(1)
   const [rondas, setRondas] = useState(3)
+  const [rondasDibujo, setRondasDibujo] = useState(1)
   const niveles = [t.nivel1, t.nivel2, t.nivel3]
 
   function jugar() {
     if (!elegido) return
-    alJugar(elegido === 'verdad_reto' ? { juego: elegido, config: { nivel, rondas } } : { juego: elegido })
+    if (elegido === 'verdad_reto') alJugar({ juego: elegido, config: { nivel, rondas } })
+    else if (elegido === 'dibujo_frases') alJugar({ juego: elegido, config: { rondas: rondasDibujo } })
+    else alJugar({ juego: elegido })
   }
 
   return (
@@ -36,7 +37,7 @@ export function Juegos({ t, adultos, ocupado, error, alJugar, alVolver }: Props)
       </div>
 
       <div className="grupo">
-        {disponibles.map((juego) => (
+        {listaJuegos.map((juego) => (
           <button type="button" key={juego.id} className="juego" aria-pressed={elegido === juego.id} onClick={() => setElegido(juego.id)}>
             <span className="grupo" style={{ gap: 2 }}>
               <strong>{juego.nombre(t)}</strong>
@@ -68,6 +69,19 @@ export function Juegos({ t, adultos, ocupado, error, alJugar, alVolver }: Props)
           <div className="trio">
             {[1, 3, 5].map((n) => (
               <button type="button" key={n} className="opcion" aria-pressed={rondas === n} onClick={() => setRondas(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {elegido === 'dibujo_frases' && (
+        <section className="tarjeta">
+          <span className="etiqueta">{t.rondas}</span>
+          <div className="trio">
+            {[1, 2, 3].map((n) => (
+              <button type="button" key={n} className="opcion" aria-pressed={rondasDibujo === n} onClick={() => setRondasDibujo(n)}>
                 {n}
               </button>
             ))}

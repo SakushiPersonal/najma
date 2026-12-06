@@ -286,3 +286,19 @@ button.juego[aria-pressed='true'] .juego__orden { border-color: var(--estrella);
 .desglose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .desglose dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 0.9rem; }
 .desglose dd { margin: 0; font-weight: 700; text-align: end; }
+
+/* Pizarra y galería */
+.paleta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button.paleta__color { padding: 0; inline-size: 36px; block-size: 36px; min-block-size: 36px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; }
+button.paleta__color[aria-pressed='true'] { border-color: var(--texto); box-shadow: 0 0 0 2px var(--acento); }
+button.paleta__grosor { padding: 0; inline-size: 38px; block-size: 38px; min-block-size: 38px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--borde); display: grid; place-items: center; }
+button.paleta__grosor span { border-radius: 50%; background: var(--texto); }
+button.paleta__grosor[aria-pressed='true'] { border-color: var(--acento); }
+button.chico { padding: 8px 10px; min-block-size: 38px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip { padding: 8px 12px; min-block-size: 0; border-radius: 999px; background: var(--fondo); border: 1px solid var(--borde); color: var(--texto); font-weight: 400; font-size: 0.875rem; text-align: start; }
+
+.galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.galeria__lamina { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.galeria__lamina figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; overflow-wrap: anywhere; }

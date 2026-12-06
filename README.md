@@ -10,10 +10,11 @@ por las tiendas de aplicaciones.
 
 El día es la unidad: cada día tiene una estrella que se enciende con la primera actividad que la
 pareja completa (la pregunta del día o una partida) y va sumando lo que hagan. Las estrellas de
-un mes forman una constelación con forma propia para cada pareja. Hay cuatro juegos; la pregunta
-del día vive en el inicio y los otros tres en la sección de juegos. Verdad o reto se juega por
-turnos, con calificación de cada respuesta y desglose final. Faltan el dibujo por turnos nuevo,
-las preguntas de formatos variados y el botón de momento.
+un mes forman una constelación con forma propia para cada pareja. La pregunta del día vive en el
+inicio; en la sección de juegos están verdad o reto (por turnos, con calificaciones y desglose),
+frases dibujadas (cada uno dibuja la frase del otro, con pizarra de colores) y el quiz de
+conocerse. Faltan las preguntas de formatos variados, el botón de momento, la configuración y
+el modo sin conexión.
 
 ## Stack
 
@@ -61,7 +62,7 @@ src/
   lib/         cliente de Supabase, tipos y llamadas del motor de citas
   i18n/        textos en español e inglés
   juegos/      un archivo por juego: cómo se ve su ronda y su parte del recuerdo
-  componentes/ piezas compartidas (cielo, lienzo de dibujo, selector de fecha)
+  componentes/ piezas compartidas (cielo, pizarra de dibujo, selector de fecha)
   pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, ConfigurarPerfil, Emparejar,
                Inicio, PreguntaDelDia, Juegos, Cita, Recuerdo
 supabase/
