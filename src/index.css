@@ -278,3 +278,11 @@ button.juego[aria-pressed='true'] .juego__orden { border-color: var(--estrella);
 .marcador { font-size: 1.5rem; font-weight: 700; color: var(--estrella); }
 .bien { color: #8fe0b0; }
 .mal { color: var(--error); }
+
+.nota { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--fondo); }
+.nota--bueno { color: #8fe0b0; }
+.nota--medio { color: var(--estrella); }
+.nota--malo { color: var(--error); }
+.desglose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.desglose dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 0.9rem; }
+.desglose dd { margin: 0; font-weight: 700; text-align: end; }

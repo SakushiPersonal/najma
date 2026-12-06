@@ -19,11 +19,12 @@ const disponibles = listaJuegos.filter((j) => j.id !== 'pregunta_dia')
 export function Juegos({ t, adultos, ocupado, error, alJugar, alVolver }: Props) {
   const [elegido, setElegido] = useState<string | null>(null)
   const [nivel, setNivel] = useState(1)
+  const [rondas, setRondas] = useState(3)
   const niveles = [t.nivel1, t.nivel2, t.nivel3]
 
   function jugar() {
     if (!elegido) return
-    alJugar(elegido === 'verdad_reto' ? { juego: elegido, config: { nivel } } : { juego: elegido })
+    alJugar(elegido === 'verdad_reto' ? { juego: elegido, config: { nivel, rondas } } : { juego: elegido })
   }
 
   return (
@@ -63,6 +64,14 @@ export function Juegos({ t, adultos, ocupado, error, alJugar, alVolver }: Props)
             ))}
           </div>
           {!adultos && <p className="suave chico">{t.nivelNoPermitido}</p>}
+          <span className="etiqueta">{t.turnosPorPersona}</span>
+          <div className="trio">
+            {[1, 3, 5].map((n) => (
+              <button type="button" key={n} className="opcion" aria-pressed={rondas === n} onClick={() => setRondas(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
         </section>
       )}
 

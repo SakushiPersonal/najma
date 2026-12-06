@@ -11,9 +11,9 @@ por las tiendas de aplicaciones.
 El día es la unidad: cada día tiene una estrella que se enciende con la primera actividad que la
 pareja completa (la pregunta del día o una partida) y va sumando lo que hagan. Las estrellas de
 un mes forman una constelación con forma propia para cada pareja. Hay cuatro juegos; la pregunta
-del día vive en el inicio y los otros tres en la sección de juegos. Faltan verdad o reto con
-rondas y calificaciones, el dibujo por turnos nuevo, las preguntas de formatos variados y el
-botón de momento.
+del día vive en el inicio y los otros tres en la sección de juegos. Verdad o reto se juega por
+turnos, con calificación de cada respuesta y desglose final. Faltan el dibujo por turnos nuevo,
+las preguntas de formatos variados y el botón de momento.
 
 ## Stack
 
