@@ -20,12 +20,13 @@ export type Cita = {
   recuerdo_id: string | null
 }
 
-export type Estrella = { n: number; x: number; y: number; tam: number; tipo: string | null }
+/** La posición de la estrella se calcula en el cliente a partir de la fecha y la semilla. */
+export type Estrella = { v: number; tam: number }
 
 export type Recuerdo = {
   id: string
-  cita_id: string
   espacio_id: string
+  /** Día al que pertenece el recuerdo, como AAAA-MM-DD. */
   fecha: string
   titulo: string | null
   resumen_json: Record<string, unknown>[]
@@ -58,8 +59,10 @@ export const cerrarCita = (id: string) => llamar('cerrar_cita', { p_cita: id })
 export async function listarRecuerdos(): Promise<Recuerdo[]> {
   const { data, error } = await supabase
     .from('recuerdos')
-    .select('id, cita_id, espacio_id, fecha, titulo, resumen_json, estrella_json')
-    .order('creado_en', { ascending: true })
+    .select('id, espacio_id, fecha, titulo, resumen_json, estrella_json')
+    // Los recuerdos del día son los que no cuelgan de una cita antigua.
+    .is('cita_id', null)
+    .order('fecha', { ascending: true })
     .returns<Recuerdo[]>()
   if (error) throw new ErrorCita('error')
   return data ?? []

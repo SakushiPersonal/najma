@@ -8,10 +8,12 @@ por las tiendas de aplicaciones.
 
 ## Estado
 
-Semana 3 del MVP: cuentas, invitación de la pareja, motor de citas y los cuatro juegos (pregunta
-del día, verdad o reto, dibujo a medias y quiz de conocerse), con citas de una a cuatro rondas,
-marcador histórico, tiempo real y recuerdos que aparecen como estrellas en el cielo. Faltan el
-botón de momento, la línea de tiempo y las cartas escritas por la pareja.
+El día es la unidad: cada día tiene una estrella que se enciende con la primera actividad que la
+pareja completa (la pregunta del día o una partida) y va sumando lo que hagan. Las estrellas de
+un mes forman una constelación con forma propia para cada pareja. Hay cuatro juegos; la pregunta
+del día vive en el inicio y los otros tres en la sección de juegos. Faltan verdad o reto con
+rondas y calificaciones, el dibujo por turnos nuevo, las preguntas de formatos variados y el
+botón de momento.
 
 ## Stack
 
@@ -61,7 +63,7 @@ src/
   juegos/      un archivo por juego: cómo se ve su ronda y su parte del recuerdo
   componentes/ piezas compartidas (cielo, lienzo de dibujo, selector de fecha)
   pantallas/   Bienvenida, Acceso, EsperaCorreo, NuevaClave, ConfigurarPerfil, Emparejar,
-               Inicio, ArmarCita, Cita, Recuerdo
+               Inicio, PreguntaDelDia, Juegos, Cita, Recuerdo
 supabase/
   migrations/  esquema de la base, en orden
 ```
@@ -97,8 +99,17 @@ El cliente usa cuatro funciones:
 - `jugar_turno(p_ronda, p_turno)` aplica un turno. Al terminar la última ronda la cita se cierra sola.
 - `cerrar_cita(p_cita)` guarda lo jugado hasta ahí; si no se jugó nada, cancela la cita.
 
-Al cerrarse, la cita genera un recuerdo y su estrella. La posición de la estrella se calcula una
-sola vez, a partir de la semilla de la pareja, y no cambia.
+La tabla `citas` representa partidas de juego. Al cerrarse, una partida suma su resumen al
+recuerdo del día (`recuerdos`, uno por espacio y fecha).
+
+### El día y el cielo
+
+- El día cambia a medianoche en la zona horaria del espacio, más `espacios.cambio_dia_hora`.
+- `pregunta_de_hoy()` devuelve la pregunta del día y, si corresponde, la de ayer que la pareja
+  ya respondió. `responder_pregunta(p_texto, p_fecha)` guarda la respuesta.
+- La forma de la constelación de cada mes se calcula en el cliente (`src/lib/constelacion.ts`) a
+  partir de la semilla de la pareja y del mes, con tantos puntos como días tenga el mes. Los días
+  sin recuerdo se dibujan como puntos tenues, sin línea.
 
 El cliente se entera de los cambios por Supabase Realtime sobre `citas`, `rondas` y `recuerdos`.
 El aviso no trae datos: al recibirlo, la app vuelve a llamar a `ver_cita`. Si el aviso no llega,

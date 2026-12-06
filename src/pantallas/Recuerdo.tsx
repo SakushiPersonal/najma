@@ -1,4 +1,4 @@
-import { con, type Textos } from '../i18n'
+import type { Textos } from '../i18n'
 import { juegos } from '../juegos'
 import { fechaLarga, type Recuerdo as DatosRecuerdo } from '../lib/citas'
 
@@ -20,7 +20,7 @@ export function Recuerdo({ t, recuerdo, yo, nombrePareja, idioma, alVolver }: Pr
 
       <div className="grupo">
         <span className="etiqueta" style={{ color: 'var(--estrella)' }}>
-          {con(t.estrellaN, { n: String(recuerdo.estrella_json.n + 1) })}
+          {t.estrellaDelDia}
         </span>
         <h1>{recuerdo.titulo ?? fechaLarga(recuerdo.fecha, idioma)}</h1>
       </div>

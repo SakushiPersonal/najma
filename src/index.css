@@ -207,9 +207,12 @@ h2.pregunta { font-size: 1.15rem; }
 
 .empuja { margin-block-start: auto; }
 
-.cielo--vivo { padding: 0; overflow: hidden; }
-.cielo--vivo svg { inline-size: 100%; block-size: 100%; display: block; }
-.cielo__pie { position: absolute; inset-inline-start: 14px; inset-block-end: 10px; }
+.cielo--vivo { padding: 12px 0 10px; overflow: hidden; block-size: auto; display: flex; flex-direction: column; gap: 4px; }
+.cielo--vivo > svg { inline-size: 100%; aspect-ratio: 350 / 250; display: block; }
+.cielo__cabeza { display: flex; align-items: center; justify-content: space-between; padding-inline: 8px; }
+button.cielo__flecha { padding: 0; inline-size: 44px; block-size: 44px; min-block-size: 44px; display: grid; place-items: center; background: none; color: var(--texto); border-radius: 50%; }
+button.cielo__flecha:disabled { opacity: 0.25; }
+.cielo__pie { padding-inline: 16px; text-align: center; }
 .estrella { cursor: pointer; }
 .estrella:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 

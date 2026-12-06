@@ -12,16 +12,23 @@ import {
   type Recuerdo as DatosRecuerdo,
   type RondaNueva,
 } from '../lib/citas'
+import { fechaLocal, preguntaDeHoy, responderPregunta, type PreguntaHoy } from '../lib/dia'
 import { enlaceInvitacion } from '../lib/invitacion'
 import { supabase } from '../lib/supabase'
 import { escucharEspacio } from '../lib/tiempoReal'
 import type { Espacio, Miembro } from '../lib/tipos'
-import { ArmarCita } from './ArmarCita'
 import { Cita } from './Cita'
+import { Juegos } from './Juegos'
+import { PreguntaDelDia } from './PreguntaDelDia'
 import { Recuerdo } from './Recuerdo'
 
 type Props = { t: Textos; espacio: Espacio; miembros: Miembro[]; yo: string; idioma: string; alCambiar: () => void }
-type Vista = { tipo: 'cielo' } | { tipo: 'armar' } | { tipo: 'cita' } | { tipo: 'recuerdo'; id: string }
+type Vista =
+  | { tipo: 'cielo' }
+  | { tipo: 'juegos' }
+  | { tipo: 'partida' }
+  | { tipo: 'pregunta'; ayer: boolean }
+  | { tipo: 'recuerdo'; fecha: string }
 
 function esAdulto(nacimiento: string | null | undefined): boolean {
   if (!nacimiento) return false
@@ -30,9 +37,9 @@ function esAdulto(nacimiento: string | null | undefined): boolean {
   return new Date(`${nacimiento}T00:00:00`) <= limite
 }
 
-function hora(zona: string | undefined): string {
+function hora(momento: Date, zona?: string): string {
   try {
-    return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', timeZone: zona }).format(new Date())
+    return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', timeZone: zona }).format(momento)
   } catch {
     return ''
   }
@@ -41,14 +48,15 @@ function hora(zona: string | undefined): string {
 export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const [vista, setVista] = useState<Vista>({ tipo: 'cielo' })
   const [recuerdos, setRecuerdos] = useState<DatosRecuerdo[]>([])
-  const [cita, setCita] = useState<DatosCita | null>(null)
+  const [partida, setPartida] = useState<DatosCita | null>(null)
+  const [pregunta, setPregunta] = useState<PreguntaHoy | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   // Sube cada vez que el servidor avisa de un cambio en el espacio.
   const [pulso, setPulso] = useState(0)
-  // La hora de carga basta para saber si el código venció; la pantalla se recarga sola mientras espera.
-  const [ahora] = useState(() => Date.now())
+  // La hora de carga basta para la cabecera y para saber si el código venció.
+  const [ahora] = useState(() => new Date())
 
   const completo = miembros.length === 2
   const pareja = miembros.find((m) => m.perfil_id !== yo)?.perfiles
@@ -56,18 +64,23 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   const nombrePareja = pareja?.nombre ?? t.tuPareja
   const adultos = esAdulto(mio?.fecha_nacimiento) && esAdulto(pareja?.fecha_nacimiento)
   const codigo = espacio.codigo_invitacion
-  const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora)
+  const vencido = !codigo || (espacio.codigo_vence_en != null && Date.parse(espacio.codigo_vence_en) < ahora.getTime())
   const enlace = codigo ? enlaceInvitacion(codigo) : ''
+  const hoy = pregunta?.fecha ?? fechaLocal()
 
   const actualizar = useCallback(() => {
     if (!completo) return
     listarRecuerdos().then(setRecuerdos, () => undefined)
-    verCita().then(setCita, () => undefined)
+    verCita().then(setPartida, () => undefined)
+    preguntaDeHoy().then(setPregunta, () => undefined)
   }, [completo])
 
-  // En el cielo se revisa cada tanto si la pareja abrió una cita o jugó su turno.
-  const recuerdo = vista.tipo === 'recuerdo' ? recuerdos.find((r) => r.id === vista.id) : undefined
-  const enCielo = vista.tipo === 'cielo' || (vista.tipo === 'cita' && !cita) || (vista.tipo === 'recuerdo' && !recuerdo)
+  const recuerdo = vista.tipo === 'recuerdo' ? recuerdos.find((r) => r.fecha === vista.fecha) : undefined
+  const enCielo =
+    vista.tipo === 'cielo' ||
+    (vista.tipo === 'partida' && !partida) ||
+    (vista.tipo === 'recuerdo' && !recuerdo) ||
+    (vista.tipo === 'pregunta' && !pregunta)
 
   // Tiempo real: el servidor avisa de cada cambio en el espacio.
   useEffect(() => {
@@ -83,38 +96,54 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
     return () => window.clearInterval(id)
   }, [enCielo, actualizar, pulso])
 
-  async function empezar(rondas: RondaNueva[]) {
+  async function jugar(ronda: RondaNueva) {
     setOcupado(true)
     setError(null)
     try {
-      setCita(await abrirCita(rondas))
-      setVista({ tipo: 'cita' })
+      setPartida(await abrirCita([ronda]))
+      setVista({ tipo: 'partida' })
     } catch (e) {
-      const codigo = e instanceof ErrorCita ? e.codigo : 'error'
-      if (codigo === 'cita_abierta') {
+      const codigoError = e instanceof ErrorCita ? e.codigo : 'error'
+      if (codigoError === 'cita_abierta') {
         setError(t.citaYaAbierta)
         setVista({ tipo: 'cielo' })
       } else {
-        setError(codigo === 'nivel_no_permitido' ? t.nivelNoPermitido : t.errorGenerico)
+        setError(codigoError === 'nivel_no_permitido' ? t.nivelNoPermitido : t.errorGenerico)
       }
     } finally {
       setOcupado(false)
     }
   }
 
-  async function alTerminarCita(recuerdoId: string | null) {
-    setCita(null)
+  // Después de completar algo, se abre el recuerdo del día al que pertenece.
+  async function abrirDia(fecha: string) {
+    setRecuerdos(await listarRecuerdos().catch(() => recuerdos))
+    setVista({ tipo: 'recuerdo', fecha })
+  }
+
+  async function alTerminarPartida(recuerdoId: string | null) {
+    setPartida(null)
     if (!recuerdoId) {
       setVista({ tipo: 'cielo' })
       return
     }
-    setRecuerdos(await listarRecuerdos().catch(() => recuerdos))
-    setVista({ tipo: 'recuerdo', id: recuerdoId })
+    const lista = await listarRecuerdos().catch(() => recuerdos)
+    setRecuerdos(lista)
+    const delDia = lista.find((r) => r.id === recuerdoId)
+    setVista(delDia ? { tipo: 'recuerdo', fecha: delDia.fecha } : { tipo: 'cielo' })
+  }
+
+  async function responder(texto: string, fecha: string, ayer: boolean) {
+    const nueva = await responderPregunta(texto, ayer ? fecha : undefined)
+    setPregunta(nueva)
+    // Si con esta respuesta quedaron las dos, se muestra el recuerdo de ese día.
+    const completaAhora = ayer ? nueva?.pendiente == null : nueva?.completa === true
+    if (completaAhora) await abrirDia(fecha)
   }
 
   function abrirRecuerdo(r: DatosRecuerdo) {
     registrarVista(r, yo)
-    setVista({ tipo: 'recuerdo', id: r.id })
+    setVista({ tipo: 'recuerdo', fecha: r.fecha })
   }
 
   async function copiar() {
@@ -136,53 +165,57 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   }
 
   async function renovar() {
-    const { error } = await supabase.rpc('renovar_codigo')
-    if (!error) alCambiar()
+    const { error: fallo } = await supabase.rpc('renovar_codigo')
+    if (!fallo) alCambiar()
   }
 
-  if (vista.tipo === 'cita' && cita) {
+  const volverAlCielo = () => {
+    setError(null)
+    setVista({ tipo: 'cielo' })
+  }
+
+  if (vista.tipo === 'partida' && partida) {
     return (
       <Cita
         t={t}
-        inicial={cita}
+        inicial={partida}
         yo={yo}
         nombrePareja={nombrePareja}
-        idioma={idioma}
         pulso={pulso}
-        alTerminar={(id) => void alTerminarCita(id)}
-        alSalir={() => setVista({ tipo: 'cielo' })}
+        alTerminar={(id) => void alTerminarPartida(id)}
+        alSalir={volverAlCielo}
       />
     )
   }
 
-  if (vista.tipo === 'armar') {
+  if (vista.tipo === 'juegos') {
+    return <Juegos t={t} adultos={adultos} ocupado={ocupado} error={error} alJugar={(r) => void jugar(r)} alVolver={volverAlCielo} />
+  }
+
+  if (vista.tipo === 'pregunta' && pregunta) {
+    const deAyer = vista.ayer && pregunta.pendiente != null
+    const fecha = deAyer ? pregunta.pendiente!.fecha : pregunta.fecha
     return (
-      <ArmarCita
+      <PreguntaDelDia
+        key={fecha}
         t={t}
-        adultos={adultos}
-        ocupado={ocupado}
-        error={error}
-        alComenzar={(rondas) => void empezar(rondas)}
-        alVolver={() => {
-          setError(null)
-          setVista({ tipo: 'cielo' })
-        }}
+        fecha={fecha}
+        vista={deAyer ? pregunta.pendiente!.vista : pregunta.vista}
+        completa={deAyer ? false : pregunta.completa}
+        yo={yo}
+        nombrePareja={nombrePareja}
+        idioma={idioma}
+        alResponder={(texto) => responder(texto, fecha, deAyer)}
+        alVolver={volverAlCielo}
       />
     )
   }
 
   if (recuerdo) {
-    return (
-      <Recuerdo
-        t={t}
-        recuerdo={recuerdo}
-        yo={yo}
-        nombrePareja={nombrePareja}
-        idioma={idioma}
-        alVolver={() => setVista({ tipo: 'cielo' })}
-      />
-    )
+    return <Recuerdo t={t} recuerdo={recuerdo} yo={yo} nombrePareja={nombrePareja} idioma={idioma} alVolver={volverAlCielo} />
   }
+
+  const vistaPregunta = pregunta?.vista as { pregunta?: string; me_toca?: boolean } | undefined
 
   return (
     <main className="pantalla">
@@ -193,24 +226,46 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
         </div>
         {completo && (
           <div className="grupo chico suave" style={{ textAlign: 'end', gap: 2 }}>
-            <span>{mio?.nombre ?? '·'} {hora(mio?.zona_horaria)}</span>
-            <span>{pareja?.nombre ?? '·'} {hora(pareja?.zona_horaria)}</span>
+            <span>{mio?.nombre ?? '·'} {hora(ahora, mio?.zona_horaria)}</span>
+            <span>{pareja?.nombre ?? '·'} {hora(ahora, pareja?.zona_horaria)}</span>
           </div>
         )}
       </div>
 
-      <Cielo t={t} recuerdos={recuerdos} idioma={idioma} alAbrir={abrirRecuerdo} />
+      <Cielo t={t} recuerdos={recuerdos} semilla={espacio.semilla} hoy={hoy} idioma={idioma} alAbrir={abrirRecuerdo} />
 
-      {completo && cita && (
+      {completo && pregunta && vistaPregunta && (
         <section className="tarjeta invitacion">
-          <span className="etiqueta">{t.citaEnCurso}</span>
-          <h2>{meToca(cita) ? t.tuTurno : con(t.esperandoA, { nombre: nombrePareja })}</h2>
-          <button type="button" onClick={() => setVista({ tipo: 'cita' })}>{t.continuar}</button>
+          <span className="etiqueta">{t.preguntaHoy}</span>
+          <h2 className="pregunta">{vistaPregunta.pregunta}</h2>
+          {pregunta.completa ? (
+            <button type="button" className="secundario" onClick={() => void abrirDia(pregunta.fecha)}>{t.verRespuestas}</button>
+          ) : vistaPregunta.me_toca ? (
+            <button type="button" onClick={() => setVista({ tipo: 'pregunta', ayer: false })}>{t.responder}</button>
+          ) : (
+            <p className="aviso" role="status">{con(t.esperandoA, { nombre: nombrePareja })}</p>
+          )}
         </section>
       )}
 
-      {completo && !cita && (
-        <button type="button" onClick={() => setVista({ tipo: 'armar' })}>{t.empezarCita}</button>
+      {completo && pregunta?.pendiente && (
+        <section className="tarjeta">
+          <span className="etiqueta">{t.preguntaAyer}</span>
+          <p className="chico">{con(t.parejaYaRespondio, { nombre: nombrePareja })}</p>
+          <button type="button" className="secundario" onClick={() => setVista({ tipo: 'pregunta', ayer: true })}>{t.responderAyer}</button>
+        </section>
+      )}
+
+      {completo && partida && (
+        <section className="tarjeta">
+          <span className="etiqueta">{t.citaEnCurso}</span>
+          <h2>{meToca(partida) ? t.tuTurno : con(t.esperandoA, { nombre: nombrePareja })}</h2>
+          <button type="button" onClick={() => setVista({ tipo: 'partida' })}>{t.continuar}</button>
+        </section>
+      )}
+
+      {completo && !partida && (
+        <button type="button" className="secundario" onClick={() => setVista({ tipo: 'juegos' })}>{t.jugarJuntos}</button>
       )}
 
       {!completo && (
@@ -236,6 +291,11 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
+      {completo && pregunta && (
+        <p className="suave chico" style={{ textAlign: 'center' }}>
+          {con(t.cambiaDia, { hora: hora(new Date(pregunta.cambia_en)) })}
+        </p>
+      )}
       <button type="button" className="texto" onClick={() => void supabase.auth.signOut()}>{t.salir}</button>
     </main>
   )

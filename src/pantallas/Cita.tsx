@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { con, type Textos } from '../i18n'
 import { juegos } from '../juegos'
-import { cerrarCita, ErrorCita, fechaLarga, jugarTurno, rondaActual, verCita, type Cita as DatosCita } from '../lib/citas'
+import { cerrarCita, ErrorCita, jugarTurno, rondaActual, verCita, type Cita as DatosCita } from '../lib/citas'
 
 type Props = {
   t: Textos
   inicial: DatosCita
   yo: string
   nombrePareja: string
-  idioma: string
   /** Cambia cada vez que el servidor avisa de un cambio en el espacio. */
   pulso: number
   /** La cita terminó o se canceló. Recibe el recuerdo creado, si lo hubo. */
@@ -16,7 +15,7 @@ type Props = {
   alSalir: () => void
 }
 
-export function Cita({ t, inicial, yo, nombrePareja, idioma, pulso, alTerminar, alSalir }: Props) {
+export function Cita({ t, inicial, yo, nombrePareja, pulso, alTerminar, alSalir }: Props) {
   const [cita, setCita] = useState(inicial)
   // Ronda que se está mirando. Nulo significa la ronda en curso.
   const [verId, setVerId] = useState<string | null>(null)
@@ -79,9 +78,10 @@ export function Cita({ t, inicial, yo, nombrePareja, idioma, pulso, alTerminar, 
     <main className="pantalla">
       <div className="fila">
         <button type="button" className="texto" onClick={alSalir}>{t.volver}</button>
-        <span className="chico">{con(t.citaDel, { fecha: fechaLarga(cita.abierta_en, idioma) })}</span>
+        <span className="chico">{mostrada ? juegos[mostrada.juego_id]?.nombre(t) : ''}</span>
       </div>
 
+      {cita.rondas.length > 1 && (
       <div className="grupo">
         <div className="progreso">
           {cita.rondas.map((r) => (
@@ -104,6 +104,7 @@ export function Cita({ t, inicial, yo, nombrePareja, idioma, pulso, alTerminar, 
           </span>
         )}
       </div>
+      )}
 
       {mostrada?.vista && Juego && (
         <Juego.Ronda
