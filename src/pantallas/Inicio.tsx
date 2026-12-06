@@ -278,7 +278,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
   }
 
   const vistaPregunta = pregunta?.vista as { pregunta?: string; me_toca?: boolean } | undefined
-  const vistaQuiz = pregunta?.quiz?.vista as { preguntas?: unknown[]; me_toca?: boolean } | undefined
+  const vistaQuiz = pregunta?.quiz?.vista as { tema?: string | null; preguntas?: unknown[]; me_toca?: boolean } | undefined
 
   return (
     <main className="pantalla">
@@ -314,6 +314,7 @@ export function Inicio({ t, espacio, miembros, yo, idioma, alCambiar }: Props) {
       {completo && pregunta?.quiz && vistaQuiz && (
         <section className="tarjeta">
           <span className="etiqueta">{t.quizHoy}</span>
+          {vistaQuiz.tema && <h2 className="pregunta">{vistaQuiz.tema}</h2>}
           <p className="chico suave" style={{ margin: 0 }}>{con(t.quizHoyTexto, { n: String(vistaQuiz.preguntas?.length ?? 5) })}</p>
           {pregunta.quiz.completa ? (
             <button type="button" className="secundario" onClick={() => void abrirDia(pregunta.fecha)}>{t.verResultado}</button>

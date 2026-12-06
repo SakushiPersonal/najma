@@ -134,6 +134,7 @@ export const es = {
   subirFoto: 'Subir foto',
   quitarFoto: 'Quitar',
   fotoError: 'No se pudo subir la foto. Prueba con otra imagen.',
+  quizTema: 'Quiz · {tema}',
   verdad: 'Verdad',
   reto: 'Reto',
   eligeVerdadReto: 'Te toca: ¿verdad o reto?',

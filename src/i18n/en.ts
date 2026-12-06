@@ -136,6 +136,7 @@ export const en: Textos = {
   subirFoto: 'Upload picture',
   quitarFoto: 'Remove',
   fotoError: 'The picture could not be uploaded. Try another image.',
+  quizTema: 'Quiz · {tema}',
   verdad: 'Truth',
   reto: 'Dare',
   eligeVerdadReto: 'Your turn: truth or dare?',

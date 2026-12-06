@@ -5,13 +5,13 @@ import { con, type Textos } from '../i18n'
 import type { Juego, PropsResumen, PropsRonda } from './tipos'
 
 type Pregunta = { pregunta: string; opciones: string[] }
-type Vista = { preguntas: Pregunta[]; respondi: boolean; mias: number[] | null; suyas: number[] | null; match: number | null }
+type Vista = { tema: string | null; preguntas: Pregunta[]; respondi: boolean; mias: number[] | null; suyas: number[] | null; match: number | null }
 
-function Resultado({ t, preguntas, mias, suyas, match, nombrePareja }: { t: Textos; preguntas: Pregunta[]; mias: number[]; suyas: number[]; match: number; nombrePareja: string }) {
+function Resultado({ t, tema, preguntas, mias, suyas, match, nombrePareja }: { t: Textos; tema: string | null; preguntas: Pregunta[]; mias: number[]; suyas: number[]; match: number; nombrePareja: string }) {
   return (
     <>
       <section className="tarjeta invitacion">
-        <span className="etiqueta">{t.quizHoy}</span>
+        <span className="etiqueta">{tema ? con(t.quizTema, { tema }) : t.quizHoy}</span>
         <h2>{con(t.matchPct, { n: String(match) })}</h2>
       </section>
       <section className="tarjeta">
@@ -41,7 +41,7 @@ function Ronda({ t, vista, nombrePareja, ocupado, jugar }: PropsRonda) {
   const [valores, setValores] = useState<(number | null)[]>(() => v.preguntas.map(() => null))
 
   if (v.mias && v.suyas && v.match != null) {
-    return <Resultado t={t} preguntas={v.preguntas} mias={v.mias} suyas={v.suyas} match={v.match} nombrePareja={nombrePareja} />
+    return <Resultado t={t} tema={v.tema} preguntas={v.preguntas} mias={v.mias} suyas={v.suyas} match={v.match} nombrePareja={nombrePareja} />
   }
   if (v.respondi) {
     return (
@@ -53,7 +53,10 @@ function Ronda({ t, vista, nombrePareja, ocupado, jugar }: PropsRonda) {
   }
   return (
     <>
-      <span className="etiqueta">{t.quizHoy}</span>
+      <div className="grupo">
+        <span className="etiqueta">{t.quizHoy}</span>
+        {v.tema && <h1>{v.tema}</h1>}
+      </div>
       {v.preguntas.map((p, i) => (
         <section className="tarjeta" key={i}>
           <strong>{p.pregunta}</strong>
@@ -71,7 +74,7 @@ function Ronda({ t, vista, nombrePareja, ocupado, jugar }: PropsRonda) {
   )
 }
 
-type DatosResumen = { match: number; preguntas: Record<string, string>[]; respuestas: Record<string, number[]> }
+type DatosResumen = { tema?: Record<string, string> | null; match: number; preguntas: Record<string, string>[]; respuestas: Record<string, number[]> }
 
 function Resumen({ t, resumen, yo, nombrePareja, idioma }: PropsResumen) {
   const r = resumen as DatosResumen
@@ -80,7 +83,7 @@ function Resumen({ t, resumen, yo, nombrePareja, idioma }: PropsResumen) {
     const partes = (textos[idioma] ?? textos.es ?? Object.values(textos)[0]).split('|')
     return { pregunta: partes[0], opciones: partes.slice(1, 3) }
   })
-  return <Resultado t={t} preguntas={preguntas} mias={r.respuestas[yo] ?? []} suyas={otro ? r.respuestas[otro] : []} match={r.match} nombrePareja={nombrePareja} />
+  return <Resultado t={t} tema={r.tema?.[idioma] ?? r.tema?.es ?? null} preguntas={preguntas} mias={r.respuestas[yo] ?? []} suyas={otro ? r.respuestas[otro] : []} match={r.match} nombrePareja={nombrePareja} />
 }
 
 export const quizDia: Juego = {

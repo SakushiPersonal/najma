@@ -125,7 +125,7 @@ una consulta periódica hace de respaldo.
 - **Ajustes**: nombre, idioma y hora de cambio del día (`configurar_espacio`, vale para los dos).
 - **Sin conexión**: una banda avisa cuando no hay red; un turno enviado sin red queda en espera y se reintenta solo al volver (mientras la pantalla de la partida siga abierta).
 
-- **Quiz del día** (`quiz_dia`): junto a la pregunta de texto, cada día hay cinco preguntas de dos opciones (`pregunta|A|B` en `cartas`). `pregunta_de_hoy()` lo trae en `quiz` y se responde con `responder_quiz(p_respuestas, p_fecha)`; al completarlo los dos se ve quién eligió qué y el porcentaje de coincidencia. Estado privado en `quiz_diarios`.
+- **Quiz del día** (`quiz_dia`): junto a la pregunta de texto, cada día sale una temática (`temas_quiz`) y cinco preguntas de dos opciones de su pool (`pregunta|A|B` en `cartas`, con el tema en `tipo`); el tema rota para no repetirse hasta pasar por todos. `pregunta_de_hoy()` lo trae en `quiz` y se responde con `responder_quiz(p_respuestas, p_fecha)`; al completarlo los dos se ve quién eligió qué y el porcentaje de coincidencia. Estado privado en `quiz_diarios`.
 - **Foto y menú de perfil**: `perfiles.avatar` guarda la ruta en el bucket público `avatares` (cada persona solo escribe en su carpeta). La foto se recorta a 320 px en el dispositivo antes de subir. El menú de la cabecera lleva a configuración y cierre de sesión.
 
 ### Agregar un juego
